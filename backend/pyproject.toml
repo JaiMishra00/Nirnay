@@ -1,0 +1,30 @@
+[project]
+name = "decision-room-ai-backend"
+version = "0.1.0"
+description = "Local API for the Decision Room AI prototype"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi",
+    "langchain",
+    "langchain-community",
+    "langchain-core",
+    "langchain-openai",
+    "langgraph",
+    "langgraph-checkpoint-sqlite",
+    "pydantic",
+    "pydantic-settings",
+    "pymupdf",
+    "rank-bm25",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["httpx", "pytest", "pytest-asyncio"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
