@@ -1,0 +1,157 @@
+{
+  "id": "price-of-growth-v1",
+  "caseId": "price-of-growth",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "The price of growth",
+  "brief": "You are the acting CEO of Valdoro Motors, a fictional luxury automaker. The board needs a production decision before it confirms next quarter's dealer allocations. Prepare a recommendation that balances delivery times, craftsmanship, dealer confidence, and the cost of expansion. All company figures and market observations in this case are authored simulation assumptions.",
+  "publicDilemma": "Can Valdoro fulfill more orders without undermining the scarcity and craftsmanship customers pay for?",
+  "defaultStakeholderId": "strategy",
+  "stakeholders": [
+    {
+      "id": "finance",
+      "displayName": "Maya Sen",
+      "role": "Finance",
+      "persona": "A CFO who favors a limited expansion with a defined overtime ceiling. Ask who pays for extra inspections and how the board can reverse course if demand softens. Distinguish booked deposits from firm deliveries.",
+      "evidenceIds": ["production-baseline", "shift-pilot", "dealer-update"]
+    },
+    {
+      "id": "operations",
+      "displayName": "Luca Moretti",
+      "role": "Operations",
+      "persona": "A production director who supports a second shift if it includes a dedicated inspection lead and protected training time. Explain the bottleneck in practical terms and resist promising output before quality checks hold.",
+      "evidenceIds": ["production-baseline", "shift-pilot", "allocation-review"]
+    },
+    {
+      "id": "brand",
+      "displayName": "Amara Voss",
+      "role": "Brand",
+      "persona": "A brand director who prefers to preserve the single shift and reserve allocations for repeat customers. Treat inconsistent hand-finishing and broken promises as more costly than a modest loss of orders.",
+      "evidenceIds": ["client-interviews", "dealer-update", "allocation-review"]
+    },
+    {
+      "id": "strategy",
+      "displayName": "Theo Park",
+      "role": "Strategy",
+      "persona": "A strategy director who separates demand signals from durable demand. Compare reversible choices and ask what evidence the board should use to revisit its decision. Surface tradeoffs before taking a side.",
+      "evidenceIds": ["production-baseline", "shift-pilot", "client-interviews", "dealer-update", "allocation-review"]
+    }
+  ],
+  "facts": [
+    {
+      "id": "production-baseline",
+      "title": "Production baseline",
+      "text": "Valdoro starts at a capacity index of 100 and a 12-week quoted waitlist. Final hand-finishing and inspection share the same senior team, so adding assembly hours alone will not clear the bottleneck.",
+      "keywords": ["capacity", "output", "backlog", "waitlist", "hand-finishing", "bottleneck"],
+      "source": {"label": "Fictional case exhibit · Production baseline"},
+      "availableFromRound": "production-choice"
+    },
+    {
+      "id": "shift-pilot",
+      "title": "Second-shift pilot estimate",
+      "text": "Operations estimates that a dedicated second shift could raise the capacity index by 12 points and reduce the quoted wait by four weeks if the company funds training and appoints a dedicated inspection lead.",
+      "keywords": ["expansion", "second shift", "overtime", "training", "quality assurance"],
+      "source": {"label": "Fictional case exhibit · Operations estimate"},
+      "availableFromRound": "production-choice"
+    },
+    {
+      "id": "client-interviews",
+      "title": "Repeat-client interviews",
+      "text": "Repeat clients in the case interviews accept a wait when dealers can give them a credible date. They object to missed dates and uneven trim finishes. Staff did not interview first-time buyers.",
+      "keywords": ["scarcity", "exclusivity", "craftsmanship", "loyalty", "delivery promises"],
+      "source": {"label": "Fictional case exhibit · Client interviews"},
+      "availableFromRound": "production-choice"
+    },
+    {
+      "id": "dealer-update",
+      "title": "Dealer allocation update",
+      "text": "Some first-time buyers asked dealers to return their deposits after quoted delivery dates moved. Repeat buyers primarily asked for firmer dates. Dealers want Valdoro to confirm allocations before they take more deposits.",
+      "keywords": ["market response", "dealers", "cancellations", "deposits", "allocations"],
+      "source": {"label": "Fictional case exhibit · Dealer allocation update"},
+      "availableFromRound": "market-response"
+    },
+    {
+      "id": "allocation-review",
+      "title": "Second-shift inspection review",
+      "text": "The expanded schedule can retain a dedicated inspection lead if Valdoro caps dealer allocations at the verified weekly production rate. Accepting orders faster than inspected cars leave the plant would put delivery promises at risk again.",
+      "keywords": ["inspection lead", "verified output", "second shift", "dealer cap", "quality"],
+      "source": {"label": "Fictional case exhibit · Inspection review"},
+      "availableFromRound": "market-response",
+      "requiresUnlock": true
+    }
+  ],
+  "initialState": {
+    "capacityIndex": 100,
+    "waitlistWeeks": 12,
+    "allocationPolicy": "standard"
+  },
+  "rounds": [
+    {
+      "id": "production-choice",
+      "title": "Production choice",
+      "brief": "Recommend adding a second shift with dedicated inspection or keeping one shift with a narrower dealer allocation.",
+      "options": [
+        {
+          "id": "add-second-shift",
+          "label": "Add a second shift",
+          "description": "Fund training and a dedicated inspection lead to increase output.",
+          "rule": {
+            "id": "expand-with-inspection",
+            "effects": [
+              {"op": "increment", "variable": "capacityIndex", "value": 12},
+              {"op": "increment", "variable": "waitlistWeeks", "value": -4},
+              {"op": "unlock_fact", "factId": "allocation-review"}
+            ],
+            "fallbackExplanation": "Capacity rises 12% from the starting index and the waitlist falls by four weeks. In Market response, use the dealer update and second-shift inspection review to decide how many orders to accept."
+          }
+        },
+        {
+          "id": "keep-single-shift",
+          "label": "Keep one shift",
+          "description": "Hold output steady and narrow dealer allocations until production catches up.",
+          "rule": {
+            "id": "protect-current-output",
+            "effects": [
+              {"op": "set", "variable": "allocationPolicy", "value": "limited"},
+              {"op": "increment", "variable": "waitlistWeeks", "value": -1}
+            ],
+            "fallbackExplanation": "Capacity stays at its starting level. Taking fewer new orders reduces the quoted wait by one week. In Market response, use the dealer update to reassess the intake policy."
+          }
+        }
+      ]
+    },
+    {
+      "id": "market-response",
+      "title": "Market response",
+      "brief": "Decide whether to tie dealer allocations to inspected output or reserve more slots for first-time buyers.",
+      "options": [
+        {
+          "id": "cap-to-verified-output",
+          "label": "Cap orders at verified output",
+          "description": "Ask dealers to confirm new orders against the rate of inspected deliveries.",
+          "rule": {
+            "id": "cap-dealer-orders",
+            "effects": [
+              {"op": "set", "variable": "allocationPolicy", "value": "verified-output"},
+              {"op": "increment", "variable": "waitlistWeeks", "value": -2}
+            ],
+            "fallbackExplanation": "Linking new orders to inspected deliveries reduces the quoted wait by two weeks. Dealers have fewer slots to offer when demand exceeds production."
+          }
+        },
+        {
+          "id": "reserve-new-client-slots",
+          "label": "Reserve slots for first-time buyers",
+          "description": "Expand dealer intake to win new clients and accept longer lead times.",
+          "rule": {
+            "id": "widen-client-intake",
+            "effects": [
+              {"op": "set", "variable": "allocationPolicy", "value": "new-client-reserve"},
+              {"op": "increment", "variable": "waitlistWeeks", "value": 2}
+            ],
+            "fallbackExplanation": "Dealers have more slots for first-time buyers. The quoted wait increases by two weeks because intake grows faster than inspected output."
+          }
+        }
+      ]
+    }
+  ]
+}

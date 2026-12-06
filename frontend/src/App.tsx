@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { checkApiHealth } from "./api/client";
+import { readSessionAccess } from "./api/sessions";
+import CaseLibrary from "./pages/CaseLibrary";
+import DecisionRoom from "./pages/DecisionRoom";
+import type { StudentView } from "./types/session";
 
 const healthLabels = {
   checking: "Checking API…",
@@ -9,11 +13,25 @@ const healthLabels = {
 
 export default function App() {
   const [health, setHealth] = useState<keyof typeof healthLabels>("checking");
-  const isStudio = window.location.pathname === "/studio";
-  const title = isStudio ? "Case Studio" : "Case Library";
-  const description = isStudio
-    ? "Case authoring will be available here."
-    : "Published cases will appear here.";
+  const [path, setPath] = useState(window.location.pathname);
+  const [initialView, setInitialView] = useState<StudentView | null>(null);
+  const isStudio = path === "/studio";
+  const isRoom = path === "/room";
+
+  useEffect(() => {
+    function updatePath() {
+      setInitialView(null);
+      setPath(window.location.pathname);
+    }
+    window.addEventListener("popstate", updatePath);
+    return () => window.removeEventListener("popstate", updatePath);
+  }, []);
+
+  function openRoom(view: StudentView) {
+    window.history.pushState(null, "", "/room");
+    setInitialView(view);
+    setPath("/room");
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,20 +69,27 @@ export default function App() {
             Decision Room AI
           </a>
           <nav className="site-nav" aria-label="Main navigation">
-            <a href="/" aria-current={isStudio ? undefined : "page"}>
+            <a href="/" aria-current={!isStudio && !isRoom ? "page" : undefined}>
               Case Library
             </a>
             <a href="/studio" aria-current={isStudio ? "page" : undefined}>
               Case Studio
             </a>
+            {!isRoom && readSessionAccess() && <a href="/room">Resume session</a>}
           </nav>
           <span role="status">{healthLabels[health]}</span>
         </div>
       </header>
-      <main className="page">
-        <h1>{title}</h1>
-        <p className="empty-state">{description}</p>
-      </main>
+      {isStudio ? (
+        <main className="page">
+          <h1>Case Studio</h1>
+          <p className="empty-state">Case authoring will be available here.</p>
+        </main>
+      ) : isRoom ? (
+        <DecisionRoom initialView={initialView} />
+      ) : (
+        <CaseLibrary onStart={openRoom} />
+      )}
     </>
   );
 }

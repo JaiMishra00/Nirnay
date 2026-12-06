@@ -1,9 +1,22 @@
-async function requestJson(path: `/${string}`, options?: RequestInit): Promise<unknown> {
-  const response = await fetch(`/api${path}`, options);
+export async function requestJson<T = unknown>(
+  path: `/${string}`,
+  options?: RequestInit,
+  accessSecret?: string,
+): Promise<T> {
+  const headers = new Headers(options?.headers);
+  headers.set("Accept", "application/json");
+  if (accessSecret) headers.set("Authorization", `Bearer ${accessSecret}`);
+  const response = await fetch(`/api${path}`, { ...options, headers });
   if (!response.ok) {
-    throw new Error(`API request failed (HTTP ${response.status}).`);
+    throw new ApiError(response.status);
   }
   return response.json();
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number) {
+    super(`API request failed (HTTP ${status}).`);
+  }
 }
 
 export async function checkApiHealth(signal?: AbortSignal): Promise<void> {
