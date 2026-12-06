@@ -1,0 +1,150 @@
+import sqlite3
+from dataclasses import dataclass, replace
+from hashlib import sha256
+from hmac import compare_digest
+from secrets import token_urlsafe
+from uuid import uuid4
+
+from app.cases.schemas import Branch, BranchState, CaseVersion, RoundCheckpoint, Session
+from app.simulation.checkpoints import capture_round_checkpoint
+from app.storage.database import write_transaction
+from app.storage.repositories import (
+    get_case_version,
+    insert_round_checkpoint,
+    list_branch_checkpoints,
+)
+
+
+class CaseVersionNotFound(LookupError):
+    pass
+
+
+class InvalidSessionAccess(PermissionError):
+    pass
+
+
+@dataclass(frozen=True)
+class SessionContext:
+    session: Session
+    branch: Branch
+    case: CaseVersion
+    checkpoints: tuple[RoundCheckpoint, ...]
+
+
+def create_session(
+    connection: sqlite3.Connection, case_version_id: str
+) -> tuple[SessionContext, str]:
+    case = get_case_version(connection, case_version_id)
+    if case is None:
+        raise CaseVersionNotFound
+
+    access_secret = token_urlsafe(32)
+    session = Session(
+        id=str(uuid4()),
+        secret_hash=_hash_secret(access_secret),
+        case_version_id=case.id,
+        active_branch_id=str(uuid4()),
+        revision=0,
+    )
+    branch = Branch(
+        id=session.active_branch_id,
+        session_id=session.id,
+        state=_opening_state(case),
+    )
+    checkpoint = capture_round_checkpoint(branch, case.id, event_cursor=0)
+
+    with write_transaction(connection):
+        connection.execute(
+            """
+            INSERT INTO sessions (id, secret_hash, case_version_id, active_branch_id, revision)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                session.id,
+                session.secret_hash,
+                session.case_version_id,
+                session.active_branch_id,
+                session.revision,
+            ),
+        )
+        connection.execute(
+            "INSERT INTO branches (id, session_id, state_json) VALUES (?, ?, ?)",
+            (branch.id, session.id, branch.state.model_dump_json(by_alias=True)),
+        )
+        insert_round_checkpoint(connection, checkpoint)
+
+    return SessionContext(session, branch, case, (checkpoint,)), access_secret
+
+
+def load_authorized_session(
+    connection: sqlite3.Connection, session_id: str, access_secret: str
+) -> SessionContext:
+    context = _read_authorized_session(connection, session_id, access_secret)
+    if not _needs_opening_checkpoint(context):
+        return context
+
+    # Sessions created before checkpoints were added can still be in their opening state.
+    with write_transaction(connection):
+        context = _read_authorized_session(connection, session_id, access_secret)
+        if not _needs_opening_checkpoint(context):
+            return context
+        checkpoint = capture_round_checkpoint(context.branch, context.case.id, event_cursor=0)
+        insert_round_checkpoint(connection, checkpoint)
+        return replace(context, checkpoints=(checkpoint,))
+
+
+def _read_authorized_session(
+    connection: sqlite3.Connection, session_id: str, access_secret: str
+) -> SessionContext:
+    row = connection.execute(
+        """
+        SELECT s.id, s.secret_hash, s.case_version_id, s.active_branch_id, s.revision,
+               b.parent_checkpoint_id, b.state_json
+        FROM sessions AS s
+        JOIN branches AS b ON b.id = s.active_branch_id AND b.session_id = s.id
+        WHERE s.id = ?
+        """,
+        (session_id,),
+    ).fetchone()
+    if row is None or not compare_digest(row["secret_hash"], _hash_secret(access_secret)):
+        raise InvalidSessionAccess
+
+    session = Session(
+        id=row["id"],
+        secret_hash=row["secret_hash"],
+        case_version_id=row["case_version_id"],
+        active_branch_id=row["active_branch_id"],
+        revision=row["revision"],
+    )
+    branch = Branch(
+        id=session.active_branch_id,
+        session_id=session.id,
+        parent_checkpoint_id=row["parent_checkpoint_id"],
+        state=BranchState.model_validate_json(row["state_json"]),
+    )
+    case = get_case_version(connection, session.case_version_id)
+    if case is None:
+        raise RuntimeError("Session references a missing published case version")
+    return SessionContext(session, branch, case, list_branch_checkpoints(connection, branch.id))
+
+
+def _opening_state(case: CaseVersion) -> BranchState:
+    return BranchState(
+        status="active",
+        round_id=case.rounds[0].id,
+        variables=case.initial_state,
+        unlocked_fact_ids=[],
+    )
+
+
+def _needs_opening_checkpoint(context: SessionContext) -> bool:
+    return (
+        not context.checkpoints
+        and context.session.revision == 0
+        and context.branch.parent_checkpoint_id is None
+        and context.branch.state == _opening_state(context.case)
+    )
+
+
+def _hash_secret(secret: str) -> str:
+    return sha256(secret.encode("utf-8")).hexdigest()
