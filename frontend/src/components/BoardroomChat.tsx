@@ -1,26 +1,53 @@
-import type { StudentView } from "../types/session";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ChatMessage, ReleasedEvidence } from "../types/session";
+import EvidenceViewer, { evidenceSourceLabel } from "./EvidenceViewer";
 
-export default function BoardroomChat({ messages }: { messages: StudentView["chat"] }) {
+export default function BoardroomChat({ messages, releasedEvidence, fakeMode, children }: {
+  messages: ChatMessage[];
+  releasedEvidence: ReleasedEvidence[];
+  fakeMode: boolean;
+  children: ReactNode;
+}) {
+  const timeline = useRef<HTMLOListElement>(null);
+  const [openFactId, setOpenFactId] = useState<string | null>(null);
+  const evidenceById = new Map(releasedEvidence.map((fact) => [fact.id, fact]));
+  const openFact = openFactId ? evidenceById.get(openFactId) : undefined;
+
+  useEffect(() => {
+    const list = timeline.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages]);
+
   return (
     <section className="chat-section" aria-labelledby="chat-heading">
       <h2 id="chat-heading">Boardroom chat</h2>
+      {fakeMode && <small className="muted">Fake model mode</small>}
       {messages.length === 0 ? (
         <p className="muted chat-timeline">No messages yet.</p>
       ) : (
-        <ol className="chat-timeline" tabIndex={0} aria-label="Conversation">
+        <ol className="chat-timeline" ref={timeline} tabIndex={0} aria-label="Conversation" role="log">
           {messages.map((message) => (
             <li key={message.id}>
               <strong>{message.senderName}</strong>
               <p>{message.text}</p>
+              {message.citations.length > 0 && (
+                <div className="button-row" aria-label="Cited evidence" style={{ marginTop: "0.4rem" }}>
+                  {message.citations.map(({ factId, source }) => {
+                    const evidence = evidenceById.get(factId);
+                    const label = evidenceSourceLabel(source);
+                    return evidence ? (
+                      <button type="button" key={factId} aria-label={`Open ${evidence.title}, ${label}`}
+                        onClick={() => setOpenFactId(factId)}>{label}</button>
+                    ) : <small key={factId}>{label}</small>;
+                  })}
+                </div>
+              )}
             </li>
           ))}
         </ol>
       )}
-      <div className="composer">
-        <label htmlFor="boardroom-message">Message to Boardroom</label>
-        <textarea id="boardroom-message" rows={2} disabled placeholder="Messaging is coming in a later milestone." />
-        <button className="primary-button" disabled>Send</button>
-      </div>
+      {children}
+      {openFact && <EvidenceViewer evidence={openFact} onClose={() => setOpenFactId(null)} />}
     </section>
   );
 }

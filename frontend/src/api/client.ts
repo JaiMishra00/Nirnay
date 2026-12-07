@@ -8,14 +8,20 @@ export async function requestJson<T = unknown>(
   if (accessSecret) headers.set("Authorization", `Bearer ${accessSecret}`);
   const response = await fetch(`/api${path}`, { ...options, headers });
   if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
+    if (detail && typeof detail === "object" && "code" in detail && "message" in detail &&
+        typeof detail.code === "string" && typeof detail.message === "string") {
+      throw new ApiError(response.status, detail.code, detail.message);
+    }
     throw new ApiError(response.status);
   }
   return response.json();
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`API request failed (HTTP ${status}).`);
+  constructor(readonly status: number, readonly code?: string, message?: string) {
+    super(message ?? `API request failed (HTTP ${status}).`);
   }
 }
 

@@ -1,4 +1,3 @@
-// Provisional student-facing payloads pending the B2.2 API handoff.
 export interface Stakeholder {
   id: string;
   displayName: string;
@@ -6,11 +5,29 @@ export interface Stakeholder {
   portrait?: string;
 }
 
+export interface EvidenceSource {
+  label: string;
+  page?: number;
+}
+
 export interface ReleasedEvidence {
   id: string;
   title: string;
   text: string;
-  source: { label: string; page?: number };
+  source: EvidenceSource;
+}
+
+export interface ChatCitation {
+  factId: string;
+  source: EvidenceSource;
+}
+
+export interface ChatMessage {
+  id: string;
+  senderName: string;
+  text: string;
+  stakeholderId?: string;
+  citations: ChatCitation[];
 }
 
 export interface StudentView {
@@ -24,7 +41,7 @@ export interface StudentView {
   currentRound: { id: string; title: string; brief: string };
   stakeholders: Stakeholder[];
   releasedEvidence: ReleasedEvidence[];
-  chat: { id: string; senderName: string; text: string }[];
+  chat: ChatMessage[];
   results: { id: string; optionLabel: string; explanation: string; effects: string[] }[];
   checkpoints: { id: string; roundId: string }[];
   status: "active" | "completed";

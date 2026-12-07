@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
+import { getModelStatus, sendMessage, type SendMessageRequest } from "../api/messages";
 import { getSession, readSessionAccess } from "../api/sessions";
 import ActionResults from "../components/ActionResults";
 import BoardroomChat from "../components/BoardroomChat";
 import CaseBrief from "../components/CaseBrief";
+import ChatComposer, { type ChatSubmitLabel } from "../components/ChatComposer";
 import StakeholderCards from "../components/StakeholderCards";
-import type { StudentView } from "../types/session";
+import type { SessionAccess, StudentView } from "../types/session";
 
 function usePreference(key: string, fallback: string) {
   const [value, setValue] = useState(() => {
@@ -31,8 +33,113 @@ function usePreference(key: string, fallback: string) {
   };
 }
 
-function Room({ view, focusHeading }: { view: StudentView; focusHeading: boolean }) {
+interface ChatIssue {
+  message: string;
+  retry?: SendMessageRequest;
+  refresh?: true;
+}
+
+function useChat(view: StudentView, onViewChange: (view: StudentView) => void) {
+  const [recipientId, setRecipientId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [issue, setIssue] = useState<ChatIssue>();
+  const [pending, setPending] = useState(false);
+  const [fakeMode, setFakeMode] = useState(false);
+  const inFlight = useRef<AbortController>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getModelStatus(AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])).then(
+      ({ mode }) => {
+        if (!controller.signal.aborted) setFakeMode(mode === "fake");
+      },
+      () => {},
+    );
+    return () => {
+      controller.abort();
+      inFlight.current?.abort();
+    };
+  }, []);
+
+  const text = draft.trim();
+  const retry = issue?.retry;
+  const retryCurrentDraft = retry?.text === text && retry.stakeholderId === recipientId ? retry : undefined;
+  const submitLabel: ChatSubmitLabel = issue?.refresh ? "Refresh session" : retryCurrentDraft ? "Retry send" : "Send";
+
+  async function submit() {
+    if (inFlight.current || view.status !== "active" || (!text && !issue?.refresh)) return;
+    const access = readSessionAccess();
+    if (access?.sessionId !== view.sessionId) {
+      setIssue({ message: "This session is no longer active in this browser. Reopen it from the Case Library." });
+      return;
+    }
+
+    const controller = new AbortController();
+    inFlight.current = controller;
+    setPending(true);
+    setIssue(undefined);
+
+    async function refreshSession(access: SessionAccess) {
+      try {
+        const refreshed = await getSession(access, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]));
+        if (controller.signal.aborted) return;
+        onViewChange(refreshed);
+        setIssue({ message: "The session changed. Review the updated conversation before sending again." });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setIssue({
+          message: error instanceof ApiError && error.status === 401
+            ? error.message
+            : "Could not refresh the session. Try refreshing again before sending.",
+          refresh: true,
+        });
+      }
+    }
+
+    try {
+      if (issue?.refresh) {
+        await refreshSession(access);
+        return;
+      }
+
+      const message = retryCurrentDraft ?? {
+        requestId: crypto.randomUUID(), expectedRevision: view.revision, text, stakeholderId: recipientId,
+      };
+      try {
+        // The provider can run for up to 120 seconds. Allow time for the response to reach the browser.
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(130000)]);
+        const { view: confirmed } = await sendMessage(access, message, signal);
+        if (controller.signal.aborted) return;
+        onViewChange(confirmed);
+        setDraft("");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.code === "stale_revision") {
+          await refreshSession(access);
+        } else if (error instanceof ApiError && error.code === "command_pending") {
+          setIssue({ message: "The previous send is still in progress. Retry to check its outcome.", retry: message });
+        } else if (!(error instanceof ApiError) || (error.status >= 500 && !error.code)) {
+          setIssue({ message: "Could not confirm the send. Retry the same message to check its outcome.", retry: message });
+        } else {
+          setIssue({ message: error.code ? error.message : "Could not send the message. Try again." });
+        }
+      }
+    } finally {
+      inFlight.current = null;
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }
+
+  return { recipientId, setRecipientId, draft, setDraft, pending, fakeMode, submit, submitLabel, error: issue?.message };
+}
+
+function Room({ view, focusHeading, onViewChange }: {
+  view: StudentView;
+  focusHeading: boolean;
+  onViewChange: (view: StudentView) => void;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const chat = useChat(view, onViewChange);
   const textSize = usePreference("decision-room.text-size", "standard");
   const displayName = usePreference(`decision-room.display-name.${view.sessionId}`, "");
 
@@ -63,8 +170,14 @@ function Room({ view, focusHeading }: { view: StudentView; focusHeading: boolean
         <CaseBrief brief={view.brief} publicDilemma={view.publicDilemma}
           currentRound={view.currentRound} releasedEvidence={view.releasedEvidence} />
         <div className="room-pane boardroom-pane">
-          <StakeholderCards stakeholders={view.stakeholders} />
-          <BoardroomChat messages={view.chat} />
+          <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
+            onRecipientChange={chat.setRecipientId} />
+          <BoardroomChat messages={view.chat} releasedEvidence={view.releasedEvidence} fakeMode={chat.fakeMode}>
+            <ChatComposer stakeholders={view.stakeholders} recipientId={chat.recipientId}
+              onRecipientChange={chat.setRecipientId} draft={chat.draft} onDraftChange={chat.setDraft}
+              onSubmit={() => void chat.submit()} submitLabel={chat.submitLabel} pending={chat.pending}
+              completed={view.status === "completed"} error={chat.error} />
+          </BoardroomChat>
         </div>
         <ActionResults results={view.results} />
       </div>
@@ -122,7 +235,14 @@ export default function DecisionRoom({ initialView }: { initialView: StudentView
     return () => controller.abort();
   }, [attempt, initialView]);
 
-  if (state.status === "ready") return <Room view={state.view} focusHeading={initialView !== null} />;
+  if (state.status === "ready") {
+    return <Room key={state.view.sessionId} view={state.view} focusHeading={initialView !== null}
+      onViewChange={(view) => setState((current) => {
+        if (current.status !== "ready" || current.view.sessionId !== view.sessionId ||
+            current.view.revision > view.revision) return current;
+        return { status: "ready", view };
+      })} />;
+  }
 
   return (
     <main className="page">

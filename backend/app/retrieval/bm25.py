@@ -4,6 +4,7 @@ from unicodedata import normalize
 
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
+from rank_bm25 import BM25Plus
 
 from app.cases.schemas import Fact
 
@@ -46,7 +47,12 @@ def rank_evidence(question: str, facts: list[Fact]) -> list[Document]:
     if not documents:
         return []
 
-    retriever = BM25Retriever.from_documents(documents, preprocess_func=terms)
+    # BM25+ keeps common query terms useful even in a small stakeholder corpus.
+    retriever = BM25Retriever(
+        docs=documents,
+        vectorizer=BM25Plus([terms(document.page_content) for document in documents]),
+        preprocess_func=terms,
+    )
     # Sort the scores directly to keep fact-ID order on ties, including at the cutoff.
     scores = retriever.vectorizer.get_scores(query)
     ranked = sorted(zip(scores, documents), key=lambda pair: -pair[0])

@@ -4,6 +4,17 @@ from collections.abc import Callable
 from app.models.schemas import ModelAttempt, ModelReply, ReplyInput
 
 
+ROLE_RECOMMENDATIONS = {
+    "finance": "I'd check the costs and set a spending limit before committing.",
+    "operations": "I'd verify staffing and quality controls before committing to an output target.",
+}
+
+SECOND_SHIFT_RECOMMENDATIONS = {
+    "finance": "I'd set an overtime ceiling and check whether the projected gains justify the training and inspection costs.",
+    "operations": "I'd protect training time and assign a dedicated inspection lead before promising higher output.",
+}
+
+
 class FakeReplyModel:
     def __init__(
         self, respond: Callable[[ReplyInput], ModelReply] | None = None, *, record_calls: bool = True
@@ -20,8 +31,16 @@ class FakeReplyModel:
         data = json.loads(input_.messages[-1][1])
         role = data["speaker"]["role"]
         fact = data["evidence"][0]
+        evidence_text = fact["text"]
+        role_key = role.casefold()
+        recommendation = ROLE_RECOMMENDATIONS.get(role_key)
+        if "second shift" in evidence_text.casefold():
+            recommendation = SECOND_SHIFT_RECOMMENDATIONS.get(role_key, recommendation)
+        reply = f"From the {role} perspective, I'd start with this exhibit: {evidence_text[:900]}"
+        if recommendation:
+            reply = f"{reply}\n\n{recommendation}"
         return ModelReply(
             status="grounded",
-            reply=f"From the {role} perspective, I'd start with this exhibit: {fact['text'][:900]}",
+            reply=reply,
             fact_ids=[fact["id"]],
         )
