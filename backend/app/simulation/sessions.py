@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from app.cases.schemas import Branch, BranchState, CaseVersion, RoundCheckpoint, Session
 from app.simulation.checkpoints import capture_round_checkpoint
+from app.storage.chat_events import ChatEvent, read_chat_events
 from app.storage.database import write_transaction
 from app.storage.repositories import (
     get_case_version,
@@ -29,6 +30,7 @@ class SessionContext:
     branch: Branch
     case: CaseVersion
     checkpoints: tuple[RoundCheckpoint, ...]
+    chat_events: tuple[ChatEvent, ...] = ()
 
 
 def create_session(
@@ -79,7 +81,10 @@ def create_session(
 def load_authorized_session(
     connection: sqlite3.Connection, session_id: str, access_secret: str
 ) -> SessionContext:
-    context = _read_authorized_session(connection, session_id, access_secret)
+    # Read the revision and its timeline from the same database snapshot.
+    with connection:
+        connection.execute("BEGIN")
+        context = _read_authorized_session(connection, session_id, access_secret)
     if not _needs_opening_checkpoint(context):
         return context
 
@@ -125,7 +130,10 @@ def _read_authorized_session(
     case = get_case_version(connection, session.case_version_id)
     if case is None:
         raise RuntimeError("Session references a missing published case version")
-    return SessionContext(session, branch, case, list_branch_checkpoints(connection, branch.id))
+    return SessionContext(
+        session, branch, case, list_branch_checkpoints(connection, branch.id),
+        read_chat_events(connection, branch.id),
+    )
 
 
 def _opening_state(case: CaseVersion) -> BranchState:

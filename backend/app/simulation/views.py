@@ -2,8 +2,10 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.cases.schemas import BranchState, CaseVersion, Fact, Record, Source
+from app.cases.schemas import CaseVersion, Record, Source, StudentMessageEvent
+from app.retrieval.evidence import released_facts
 from app.simulation.sessions import SessionContext
+from app.storage.chat_events import ChatEvent
 
 
 class CaseCard(Record):
@@ -36,10 +38,17 @@ class ReleasedEvidence(Record):
     source: Source
 
 
+class Citation(Record):
+    fact_id: str
+    source: Source
+
+
 class ChatMessage(Record):
     id: str
     sender_name: str
     text: str
+    stakeholder_id: str | None = None
+    citations: list[Citation] = Field(default_factory=list)
 
 
 class ActionResult(Record):
@@ -75,16 +84,17 @@ def case_preview(case: CaseVersion) -> CasePreview:
     return CasePreview(**case_card(case).model_dump(), public_dilemma=case.public_dilemma)
 
 
-def released_facts(case: CaseVersion, state: BranchState) -> list[Fact]:
-    round_positions = {round_.id: index for index, round_ in enumerate(case.rounds)}
-    current_position = round_positions[state.round_id]
-    unlocked = set(state.unlocked_fact_ids)
-    return [
-        fact
-        for fact in case.facts
-        if round_positions[fact.available_from_round] <= current_position
-        and (not fact.requires_unlock or fact.id in unlocked)
-    ]
+def chat_message(case: CaseVersion, event: ChatEvent) -> ChatMessage:
+    if isinstance(event, StudentMessageEvent):
+        return ChatMessage(id=event.id, sender_name="Student", text=event.payload.text)
+
+    reply = event.payload
+    speaker = next(stakeholder for stakeholder in case.stakeholders if stakeholder.id == reply.stakeholder_id)
+    sources = {fact.id: fact.source for fact in case.facts}
+    return ChatMessage(
+        id=event.id, sender_name=speaker.display_name, text=reply.text, stakeholder_id=speaker.id,
+        citations=[Citation(fact_id=fact_id, source=sources[fact_id]) for fact_id in reply.fact_ids],
+    )
 
 
 def student_view(context: SessionContext) -> StudentView:
@@ -110,6 +120,7 @@ def student_view(context: SessionContext) -> StudentView:
             ReleasedEvidence(id=fact.id, title=fact.title, text=fact.text, source=fact.source)
             for fact in released_facts(case, state)
         ],
+        chat=[chat_message(case, event) for event in context.chat_events],
         checkpoints=[
             CheckpointSummary(id=checkpoint.id, round_id=checkpoint.round_id)
             for checkpoint in context.checkpoints
