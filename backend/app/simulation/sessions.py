@@ -5,8 +5,9 @@ from hmac import compare_digest
 from secrets import token_urlsafe
 from uuid import uuid4
 
-from app.cases.schemas import Branch, BranchState, CaseVersion, RoundCheckpoint, Session
+from app.cases.schemas import Branch, BranchState, CaseVersion, DecisionCommittedEvent, RoundCheckpoint, Session
 from app.simulation.checkpoints import capture_round_checkpoint
+from app.simulation.rounds import read_decision_events
 from app.storage.chat_events import ChatEvent, read_chat_events
 from app.storage.database import write_transaction
 from app.storage.repositories import (
@@ -31,6 +32,7 @@ class SessionContext:
     case: CaseVersion
     checkpoints: tuple[RoundCheckpoint, ...]
     chat_events: tuple[ChatEvent, ...] = ()
+    decision_events: tuple[DecisionCommittedEvent, ...] = ()
 
 
 def create_session(
@@ -132,7 +134,7 @@ def _read_authorized_session(
         raise RuntimeError("Session references a missing published case version")
     return SessionContext(
         session, branch, case, list_branch_checkpoints(connection, branch.id),
-        read_chat_events(connection, branch.id),
+        read_chat_events(connection, branch.id), read_decision_events(connection, branch.id),
     )
 
 

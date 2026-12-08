@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.cases.schemas import CaseVersion, Record, Source, StudentMessageEvent
+from app.cases.schemas import CaseVersion, DecisionCommittedEvent, Record, Source, StudentMessageEvent, VariableChange
 from app.retrieval.evidence import released_facts
 from app.simulation.sessions import SessionContext
 from app.storage.chat_events import ChatEvent
@@ -18,10 +18,17 @@ class CasePreview(CaseCard):
     public_dilemma: str
 
 
+class PublicOption(Record):
+    id: str
+    label: str
+    description: str
+
+
 class PublicRound(Record):
     id: str
     title: str
     brief: str
+    options: list[PublicOption]
 
 
 class PublicStakeholder(Record):
@@ -53,9 +60,12 @@ class ChatMessage(Record):
 
 class ActionResult(Record):
     id: str
+    option_id: str
     option_label: str
+    round_id: str
     explanation: str
     effects: list[str]
+    variable_changes: list[VariableChange]
 
 
 class CheckpointSummary(Record):
@@ -97,6 +107,29 @@ def chat_message(case: CaseVersion, event: ChatEvent) -> ChatMessage:
     )
 
 
+def action_result(case: CaseVersion, event: DecisionCommittedEvent) -> ActionResult:
+    decision = event.payload
+    round_ = next(item for item in case.rounds if item.id == event.round_id)
+    option = next(item for item in round_.options if item.id == decision.option_id)
+    return ActionResult(
+        id=event.id, option_id=option.id, option_label=option.label, round_id=round_.id,
+        explanation=decision.explanation, variable_changes=decision.variable_changes,
+        effects=[_display_change(case, change) for change in decision.variable_changes],
+    )
+
+
+def _display_change(case: CaseVersion, change: VariableChange) -> str:
+    before, after = change.before, change.after
+    if case.case_id == "price-of-growth" and type(before) is int and type(after) is int:
+        delta = f"{after - before:+d}".replace("-", "−")
+        if change.variable == "capacityIndex":
+            # The curated capacity index expresses output against its 100-point baseline.
+            return f"Capacity {delta}%"
+        if change.variable == "waitlistWeeks":
+            return f"Waitlist {delta} weeks"
+    return f"{change.variable}: {before} → {after}"
+
+
 def student_view(context: SessionContext) -> StudentView:
     case = context.case
     state = context.branch.state
@@ -106,7 +139,13 @@ def student_view(context: SessionContext) -> StudentView:
         session_id=context.session.id,
         active_branch_id=context.branch.id,
         revision=context.session.revision,
-        current_round=PublicRound(id=current_round.id, title=current_round.title, brief=current_round.brief),
+        current_round=PublicRound(
+            id=current_round.id, title=current_round.title, brief=current_round.brief,
+            options=[
+                PublicOption(id=option.id, label=option.label, description=option.description)
+                for option in current_round.options
+            ] if state.status == "active" else [],
+        ),
         stakeholders=[
             PublicStakeholder(
                 id=stakeholder.id,
@@ -121,6 +160,7 @@ def student_view(context: SessionContext) -> StudentView:
             for fact in released_facts(case, state)
         ],
         chat=[chat_message(case, event) for event in context.chat_events],
+        results=[action_result(case, event) for event in context.decision_events],
         checkpoints=[
             CheckpointSummary(id=checkpoint.id, round_id=checkpoint.round_id)
             for checkpoint in context.checkpoints
