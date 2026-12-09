@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { checkApiHealth } from "./api/client";
 import { readSessionAccess } from "./api/sessions";
+import CaseStudio from "./pages/CaseStudio";
 import CaseLibrary from "./pages/CaseLibrary";
 import DecisionRoom from "./pages/DecisionRoom";
 import type { StudentView } from "./types/session";
@@ -66,7 +67,11 @@ export default function App() {
       <header className="site-header">
         <div className="site-header-inner">
           <a className="brand" href="/">
-            Decision Room AI
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 8 4 4-4 4m6 0h4" />
+            </svg>
+            Nirnay
           </a>
           <nav className="site-nav" aria-label="Main navigation">
             <a href="/" aria-current={!isStudio && !isRoom ? "page" : undefined}>
@@ -77,14 +82,11 @@ export default function App() {
             </a>
             {!isRoom && readSessionAccess() && <a href="/room">Resume session</a>}
           </nav>
-          <span role="status">{healthLabels[health]}</span>
+          <span className="health-status" data-state={health} role="status">{healthLabels[health]}</span>
         </div>
       </header>
       {isStudio ? (
-        <main className="page">
-          <h1>Case Studio</h1>
-          <p className="empty-state">Case authoring will be available here.</p>
-        </main>
+        <CaseStudio onStart={openRoom} />
       ) : isRoom ? (
         <DecisionRoom initialView={initialView} />
       ) : (

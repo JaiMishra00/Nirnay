@@ -61,7 +61,7 @@ export interface StudentView {
   releasedEvidence: ReleasedEvidence[];
   chat: ChatMessage[];
   results: ActionResult[];
-  checkpoints: { id: string; roundId: string }[];
+  checkpoints: { id: string; roundId: string; roundTitle?: string }[];
   status: "active" | "completed";
 }
 

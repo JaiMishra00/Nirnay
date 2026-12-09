@@ -21,3 +21,9 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     model_timeout_seconds: Annotated[float, Field(gt=0, le=120)] = 15
     model_max_output_tokens: Annotated[int, Field(ge=128, le=2048)] = 500
+    data_directory: Path | None = None
+    model_budget_microusd: Annotated[int, Field(ge=0)] = 0
+    model_input_rate: Annotated[int, Field(ge=0)] = 0
+    model_output_rate: Annotated[int, Field(ge=0)] = 0
+    model_input_limit: Annotated[int, Field(ge=4096)] = 140_000
+    model_provider_input_ceiling: Annotated[int, Field(ge=4096)] = 128_000

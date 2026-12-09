@@ -1,6 +1,5 @@
 import { requestJson } from "./client";
 
-// Provisional public payloads pending the B2.2 API handoff.
 export interface CaseCard {
   caseVersionId: string;
   title: string;

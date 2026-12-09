@@ -40,8 +40,33 @@ The following payloads reflect the provisional frontend types. B2.2 implements t
 
 ## Day 3 chat handoff
 
-- `GET /api/model-status` returns `{"mode":"fake"}` in the default local demo. The mode is public and the response contains no provider configuration. OpenAI mode requires an injected spend guard.
+- `GET /api/model-status` returns `{"mode":"fake"}` in the default local demo. The mode is public and the response contains no provider configuration. OpenAI mode requires server-side pricing and a positive budget ceiling.
 - `POST /api/sessions/{id}/messages` takes the same Bearer access secret as the session read. Send `{"requestId":"caa48ee0-c7f5-4dc3-8ad2-3a665c682128","expectedRevision":0,"text":"What limits capacity?","stakeholderId":"operations"}`. Text is trimmed and must be 1–2,000 characters. Omit `stakeholderId` or send `null` for Boardroom.
 - A successful send returns HTTP 200 with `{messages, view}`. `messages` contains the student message followed by the stakeholder's reply. These entries also appear in `view.chat` and subsequent session reads. Each entry has `id`, `senderName`, `text`, and `citations`. Stakeholder replies include `stakeholderId`. Each citation contains `factId` and `source` (`label` and optional one-based `page`). Use `factId` to link to the matching released evidence. A no-match reply succeeds with no citations.
 - A send advances the revision once. Repeating a request ID with the same normalized payload replays its recorded success or failure. Reusing it with a different payload returns 409 `request_id_conflict`. In-flight duplicates return 409 `command_pending`. A stale new request returns 409 `stale_revision`. Refresh on stale revision and ignore any replayed view older than the current view.
 - Command errors use `{"detail":{"code":"…","message":"…"}}`. An unknown recipient returns 422 `unknown_stakeholder`. Provider timeout, unavailability, or invalid reply return 503 with `provider_timeout`, `provider_unavailable`, or `invalid_model_reply`. Provider rate limiting returns 429 `provider_rate_limit`. Keep the student's input on error. Use a new request ID for an explicit retry of a recorded failure.
+
+## Decisions, rewind and transcript
+
+All routes use the session's Bearer access secret.
+
+| Method and path | Request and result |
+| --- | --- |
+| `POST /api/sessions/{id}/interpret` | `{requestId, expectedRevision, strategy}` returns `{status, optionId?, proposalId?}`. Only a mapped strategy includes a proposal and published option. |
+| `POST /api/sessions/{id}/decisions` | `{requestId, expectedRevision, roundId, optionId, rationale, proposalId?}` returns `{outcome, view}`. Confirming a proposal requires the current branch and revision. |
+| `POST /api/sessions/{id}/rewind` | `{requestId, expectedRevision, checkpointId}` returns the restored view with a new active branch and revision. A foreign or abandoned checkpoint is rejected. |
+| `GET /api/sessions/{id}/transcript` | Completed active lineage as a Markdown attachment. Active sessions receive `409 session_incomplete`. |
+
+Checkpoint summaries also include `roundTitle` on newly returned views. A second mutation during a pending command returns `409 scope_busy`. After a server restart, repeating an interrupted command returns `503 command_interrupted`; refresh before issuing a new request ID.
+
+## Case Studio
+
+| Method and path | Request and result |
+| --- | --- |
+| `POST /api/drafts` | Multipart form with `requestId`, one of `pdf` or `sourceVersionId`, `teachingNotes`, newline-separated `learningObjectives`, and `dilemma`. Returns a draft at revision 0. A matching intake retry returns the same draft ID. |
+| `GET /api/drafts/{id}` | Current draft with professor inputs, extracted page text, and candidate when available. |
+| `POST /api/drafts/{id}/generate` | `{requestId, expectedRevision}` returns the editable draft after reaching the durable review pause. |
+| `PATCH /api/drafts/{id}` | `{requestId, expectedRevision, candidate, teachingNotes, learningObjectives, dilemma}`. Accepts an array for learning objectives and returns the saved revision. Field-level errors appear in `detail.fields` with `field` and `message` members. |
+| `POST /api/drafts/{id}/publish` | `{requestId, expectedRevision}` approves the saved revision and returns its published case preview. A repeat approval returns the same version. |
+
+Draft APIs are for the trusted local professor workstation. Student case and session APIs use public projections. The app serves all routes on loopback.

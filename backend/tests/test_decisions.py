@@ -196,7 +196,7 @@ def test_commit_failure_rolls_back_state_events_and_checkpoint(client, narrator,
     assert retried.json()["view"]["revision"] == 1
 
 
-def test_inflight_duplicate_and_competing_mutation_do_not_commit_stale_candidate(client, narrator):
+def test_inflight_decision_blocks_duplicate_and_competing_mutation(client, narrator):
     entered = Event()
     release = Event()
 
@@ -219,14 +219,14 @@ def test_inflight_duplicate_and_competing_mutation_do_not_commit_stale_candidate
             chat = client.post(f"{path}/messages", headers=headers, json={
                 "requestId": str(uuid4()), "expectedRevision": 0, "text": "What limits capacity?",
             })
-            assert chat.status_code == 200
+            assert chat.status_code == 409
+            assert chat.json()["detail"]["code"] == "scope_busy"
         finally:
             release.set()
-        stale = pending.result(timeout=10)
+        committed = pending.result(timeout=10)
 
-    assert stale.status_code == 409
-    assert stale.json()["detail"]["code"] == "stale_revision"
-    assert client.get(path, headers=headers).json() == chat.json()["view"]
+    assert committed.status_code == 200
+    assert client.get(path, headers=headers).json() == committed.json()["view"]
     narrator.assert_called_once()
 
 
@@ -369,7 +369,7 @@ def test_proposals_expire_when_the_round_revision_or_branch_changes(client, data
     assert client.get(path, headers=headers).json() == current
 
 
-def test_interpretation_cannot_save_a_proposal_after_a_concurrent_decision(client):
+def test_inflight_interpretation_blocks_competing_decision(client):
     entered = Event()
     release = Event()
 
@@ -390,11 +390,12 @@ def test_interpretation_cannot_save_a_proposal_after_a_concurrent_decision(clien
             assert duplicate.json()["detail"]["code"] == "command_pending"
             assert client.get(path, headers=headers).json() == original
             committed = client.post(f"{path}/decisions", headers=headers, json=decision())
-            assert committed.status_code == 200
+            assert committed.status_code == 409
+            assert committed.json()["detail"]["code"] == "scope_busy"
         finally:
             release.set()
-        stale = pending.result(timeout=10)
+        interpreted = pending.result(timeout=10)
 
-    assert stale.status_code == 409
-    assert stale.json()["detail"]["code"] == "stale_revision"
-    assert client.get(path, headers=headers).json() == committed.json()["view"]
+    assert interpreted.status_code == 200
+    assert interpreted.json()["status"] == "mapped"
+    assert client.get(path, headers=headers).json() == original

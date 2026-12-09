@@ -116,7 +116,7 @@ def test_session_creation_persists_pin_branch_state_and_hash(
         assert checkpoint.snapshot == state
         assert checkpoint.event_cursor == 0
         assert connection.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 0
-        assert view["checkpoints"] == [{"id": checkpoint.id, "roundId": state.round_id}]
+        assert view["checkpoints"] == [{"id": checkpoint.id, "roundId": state.round_id, "roundTitle": "Production choice"}]
 
 
 def test_session_get_requires_its_own_bearer_secret(client: TestClient) -> None:

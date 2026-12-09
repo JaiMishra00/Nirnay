@@ -30,6 +30,8 @@ class ModelReply(Record):
 class ModelAttempt:
     session_id: str
     request_id: str
+    scope_type: str = "session"
+    operation: str = "stakeholder"
 
 
 @dataclass(frozen=True)

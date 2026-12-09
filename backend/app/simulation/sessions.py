@@ -6,14 +6,13 @@ from secrets import token_urlsafe
 from uuid import uuid4
 
 from app.cases.schemas import Branch, BranchState, CaseVersion, DecisionCommittedEvent, RoundCheckpoint, Session
+from app.simulation.branches import read_lineage
 from app.simulation.checkpoints import capture_round_checkpoint
-from app.simulation.rounds import read_decision_events
-from app.storage.chat_events import ChatEvent, read_chat_events
+from app.storage.chat_events import ChatEvent
 from app.storage.database import write_transaction
 from app.storage.repositories import (
     get_case_version,
     insert_round_checkpoint,
-    list_branch_checkpoints,
 )
 
 
@@ -132,10 +131,8 @@ def _read_authorized_session(
     case = get_case_version(connection, session.case_version_id)
     if case is None:
         raise RuntimeError("Session references a missing published case version")
-    return SessionContext(
-        session, branch, case, list_branch_checkpoints(connection, branch.id),
-        read_chat_events(connection, branch.id), read_decision_events(connection, branch.id),
-    )
+    checkpoints, chat, decisions = read_lineage(connection, branch, case.id)
+    return SessionContext(session, branch, case, checkpoints, chat, decisions)
 
 
 def _opening_state(case: CaseVersion) -> BranchState:

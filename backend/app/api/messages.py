@@ -1,3 +1,4 @@
+import sqlite3
 from dataclasses import replace
 from hashlib import sha256
 from typing import Annotated
@@ -83,8 +84,11 @@ def _send_message(
                 messages=[chat_message(context.case, event) for event in events], view=student_view(updated),
             )
             complete_chat_command(connection, session.id, request_id, result.model_dump_json())
-    except ModelError as error:
-        with connect(database_path) as connection:
-            fail_chat_command(connection, session.id, request_id, error)
-        raise
-    return result
+        return result
+    except ModelError as exc:
+        error = exc
+    except sqlite3.Error:
+        error = ModelError(503, "message_save_failed", "The message could not be saved. Try again.")
+    with connect(database_path) as connection:
+        fail_chat_command(connection, session.id, request_id, error)
+    raise error from None

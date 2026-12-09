@@ -12,7 +12,10 @@ export async function requestJson<T = unknown>(
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;
     if (detail && typeof detail === "object" && "code" in detail && "message" in detail &&
         typeof detail.code === "string" && typeof detail.message === "string") {
-      throw new ApiError(response.status, detail.code, detail.message);
+      const fields = "fields" in detail && Array.isArray(detail.fields)
+        ? detail.fields.filter((entry) => typeof entry?.field === "string" && typeof entry?.message === "string")
+        : [];
+      throw new ApiError(response.status, detail.code, detail.message, fields);
     }
     throw new ApiError(response.status);
   }
@@ -20,7 +23,10 @@ export async function requestJson<T = unknown>(
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code?: string, message?: string) {
+  constructor(
+    readonly status: number, readonly code?: string, message?: string,
+    readonly fields: { field: string; message: string }[] = [],
+  ) {
     super(message ?? `API request failed (HTTP ${status}).`);
   }
 }

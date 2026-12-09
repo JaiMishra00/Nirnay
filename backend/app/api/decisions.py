@@ -114,7 +114,7 @@ def _interpret(
 
     try:
         interpreter = getattr(request.app.state, "strategy_interpreter", fake_interpreter)
-        mapping = interpret_strategy(context, payload.strategy, ModelAttempt(session_id, request_id), interpreter)
+        mapping = interpret_strategy(context, payload.strategy, ModelAttempt(session_id, request_id, operation="interpretation"), interpreter)
         proposal = None
         if mapping.status == "mapped":
             proposal = ProposalBinding(
@@ -155,7 +155,7 @@ def _submit_decision(
             strategy = _confirm_proposal(stored, context, payload.option_id)
         candidate = prepare_decision(
             DecisionContext(
-                context.case, context.branch.state, ModelAttempt(session_id, request_id),
+                context.case, context.branch.state, ModelAttempt(session_id, request_id, operation="narration"),
                 request.app.state.decision_narrator,
             ),
             round_id=payload.round_id, option_id=payload.option_id, rationale=payload.rationale,

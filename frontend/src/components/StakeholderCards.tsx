@@ -13,17 +13,14 @@ export default function StakeholderCards({ stakeholders, recipientId, onRecipien
       {stakeholders.length === 0 ? <p className="muted">No stakeholders are listed.</p> : (
         <ul className="stakeholder-list">
           {stakeholders.map((person) => (
-            <li key={person.id} style={{ padding: 0, border: 0 }}>
+            <li key={person.id} data-speaker={person.id}>
               <button
                 type="button"
                 aria-pressed={recipientId === person.id}
-                className={recipientId === person.id ? "primary-button" : undefined}
                 onClick={() => onRecipientChange(person.id)}
-                style={{ display: "grid", justifyItems: "center", alignContent: "start", gap: "0.3rem",
-                  width: "100%", flex: 1, padding: "0.75rem 0.3rem", overflowWrap: "anywhere" }}
               >
                 {person.portrait ? (
-                  <img className="stakeholder-avatar" src={person.portrait} alt="" />
+                  <img className="stakeholder-avatar" src={person.portrait} referrerPolicy="no-referrer" alt="" />
                 ) : (
                   <span className="stakeholder-avatar" aria-hidden="true">
                     {person.displayName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}

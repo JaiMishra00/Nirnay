@@ -1,0 +1,577 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nirnay — Case Library</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101113',
+        'on-background': '#EAECEF',
+        'surface': '#1C1D20',
+        'on-surface': '#EAECEF',
+        'surface-container-lowest': '#101113',
+        'surface-container-low': '#151619',
+        'surface-container': '#222428',
+        'surface-container-high': '#282A2F',
+        'on-surface-variant': '#9CA3AF',
+        'outline': '#6B7280',
+        'outline-variant': '#303238',
+        'primary': '#047857',
+        'on-primary': '#FFFFFF',
+        'primary-bright': '#34D399',
+        'primary-container': '#0E3327',
+        'on-primary-container': '#6EE7B7',
+        'secondary': '#94A3B8',
+        'on-secondary': '#0F172A',
+        'error': '#F87171',
+        'on-error': '#450A0A',
+        'error-container': '#3B181A',
+        'on-error-container': '#FCA5A5',
+        'warning': '#FBBF24',
+        'on-warning': '#422006',
+        'warning-container': '#332510',
+        'on-warning-container': '#FDE68A',
+        'stakeholder-cfo': '#60A5FA',
+        'stakeholder-cmo': '#E2A04E',
+        'stakeholder-coo': '#A78BFA',
+        'stakeholder-board': '#E87996',
+        'stakeholder-ceo': '#34D399',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-toggle': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #151619; }
+    ::-webkit-scrollbar-thumb { background: #303238; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div id="app-shell" class="min-h-[1024px] h-[1024px] flex flex-col overflow-hidden bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen|||h-[1024px]===h-screen">
+
+    <!-- TOP NAVIGATION BAR (44px, shell parity with Simulation Workspace) -->
+    <header class="h-[44px] shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between gap-md">
+      <!-- Left: Brand + Active Destination -->
+      <div class="flex items-center gap-md min-w-0">
+        <div class="flex items-center gap-xs shrink-0">
+          <div class="w-6 h-6 rounded-sm bg-primary-container border border-primary flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 13V3L13 13V3" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">Nirnay</span>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant shrink-0"></div>
+
+        <nav aria-label="Primary" class="flex items-center gap-xs">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface px-sm py-xs rounded-sm bg-surface-container border border-outline-variant">
+            Case Library
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant px-sm py-xs">
+            MBA Cohort · Term IV
+          </span>
+        </nav>
+      </div>
+
+      <!-- Right: Active Session Quick Status + Settings & Profile -->
+      <div class="flex items-center gap-md shrink-0">
+        <div class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-primary-container border border-primary tabular-nums">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary-bright"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">1 Active Session</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">00:24:18</span>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant"></div>
+
+        <div class="flex items-center gap-xs">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Simulation settings" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+          <button type="button" aria-label="Student profile" class="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">AR</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="flex-1 min-h-0 flex flex-col p-sm gap-sm overflow-hidden">
+
+      <!-- TOP STRIP: ACTIVE SIMULATION PROGRESS + COHORT METRICS -->
+      <section class="shrink-0 grid grid-cols-12 gap-sm items-stretch">
+        <!-- Active Simulation Resume Card (7 cols) -->
+        <div class="col-span-7 bg-surface border border-primary rounded-md p-md flex items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs min-w-0">
+            <div class="flex items-center gap-sm">
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container border border-primary">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">In Progress</span>
+              </span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-01 · Luxury Automotive</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-ceo">Role: Chief Executive Officer</span>
+            </div>
+
+            <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface truncate">
+              Ferrari — Growth vs. Exclusivity
+            </h1>
+
+            <div class="flex items-center gap-lg mt-xs">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Phase 2/4 · Deliberation</span>
+                <div class="w-28 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                  <div class="w-1/2 h-full bg-primary-bright rounded-full"></div>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">5/5 Exhibits Uncovered</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Elapsed 00:24:18</span>
+            </div>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-md bg-primary text-on-primary hover:bg-primary-bright hover:text-on-secondary transition-colors duration-state-change shrink-0">
+            <i data-lucide="play" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Resume Simulation</span>
+          </button>
+        </div>
+
+        <!-- Compact Performance Metrics (5 cols) -->
+        <div class="col-span-5 grid grid-cols-4 gap-sm">
+          <div class="bg-surface border border-outline-variant rounded-md p-sm flex flex-col justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Completed</span>
+            <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">4 / 12</div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary-bright">33% Syllabus</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded-md p-sm flex flex-col justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avg. Score</span>
+            <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">88.5</div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Top 15% Cohort</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded-md p-sm flex flex-col justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Evidence Hit</span>
+            <div data-design-text-token="mono-md" class="font-mono text-mono-md text-primary-bright tabular-nums">91%</div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Citations Used</span>
+          </div>
+          <div class="bg-surface border border-outline-variant rounded-md p-sm flex flex-col justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Time Logged</span>
+            <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">6h 42m</div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">4 Sessions</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM SPLIT: CASE CATALOG TABLE (Left 70%) + CASE DOSSIER PREVIEW (Right 30%) -->
+      <section class="flex-1 min-h-0 flex gap-sm overflow-hidden">
+
+        <!-- LEFT: CASE CATALOG -->
+        <div class="w-[68%] h-full flex flex-col bg-surface border border-outline-variant rounded-md overflow-hidden">
+          <!-- Filter Bar Header -->
+          <div class="h-9 shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between gap-md">
+            <div role="tablist" aria-label="Case domains" class="flex items-center gap-xs h-full">
+              <button role="tab" data-domain="all" aria-selected="true" class="domain-tab h-full inline-flex items-center px-sm border-b-2 border-primary-bright text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">All Cases (8)</span>
+              </button>
+              <button role="tab" data-domain="strategy" aria-selected="false" class="domain-tab h-full inline-flex items-center px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Corporate Strategy</span>
+              </button>
+              <button role="tab" data-domain="ma" aria-selected="false" class="domain-tab h-full inline-flex items-center px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">M&amp;A</span>
+              </button>
+              <button role="tab" data-domain="operations" aria-selected="false" class="domain-tab h-full inline-flex items-center px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Operations</span>
+              </button>
+              <button role="tab" data-domain="turnaround" aria-selected="false" class="domain-tab h-full inline-flex items-center px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Turnaround</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-xs">
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                <input id="case-search" type="text" placeholder="Filter cases..." class="h-7 pl-7 pr-sm bg-surface border border-outline-variant rounded-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:border-primary-bright focus:ring-0 w-44">
+              </div>
+            </div>
+          </div>
+
+          <!-- Scrollable Case Table -->
+          <div class="flex-1 min-h-0 overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-surface-container border-b border-outline-variant z-10">
+                <tr>
+                  <th scope="col" class="px-md py-xs text-on-surface-variant w-10"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">St.</span></th>
+                  <th scope="col" class="px-sm py-xs text-on-surface-variant w-20"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Code</span></th>
+                  <th scope="col" class="px-sm py-xs text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Case Simulation</span></th>
+                  <th scope="col" class="px-sm py-xs text-on-surface-variant w-28"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Role</span></th>
+                  <th scope="col" class="px-sm py-xs text-on-surface-variant w-24"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Level</span></th>
+                  <th scope="col" class="px-sm py-xs text-right text-on-surface-variant w-28"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Progress</span></th>
+                  <th scope="col" class="px-md py-xs text-right text-on-surface-variant w-24"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Action</span></th>
+                </tr>
+              </thead>
+              <tbody id="case-table-body" class="divide-y divide-outline-variant">
+                <!-- Row 1: Ferrari (Active) -->
+                <tr class="case-row cursor-pointer bg-surface-container hover:bg-surface-container-high transition-colors duration-state-change" data-domain="strategy" data-code="CASE-01" onclick="selectCase(&#39;CASE-01&#39;)">
+                  <td class="px-md py-sm">
+                    <span class="inline-block w-2 h-2 rounded-full bg-primary-bright" title="In Progress"></span>
+                  </td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">CASE-01</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Ferrari — Growth vs. Exclusivity</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">14K scarcity cap vs. 15.2K EV/Purosangue expansion</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CEO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Executive</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">Phase 2/4 · 50%</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-primary text-on-primary text-label-sm font-label hover:bg-primary-bright hover:text-on-secondary">Resume</button>
+                  </td>
+                </tr>
+
+                <!-- Row 2: TSMC (Completed) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="operations" data-code="CASE-02" onclick="selectCase(&#39;CASE-02&#39;)">
+                  <td class="px-md py-sm"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-02</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">TSMC — Arizona Fab Capex &amp; Yield</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Geopolitical diversification vs. margin compression</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">COO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Executive</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">92 / 100</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface text-label-sm font-label">Review</button>
+                  </td>
+                </tr>
+
+                <!-- Row 3: Stripe (Completed) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="strategy" data-code="CASE-03" onclick="selectCase(&#39;CASE-03&#39;)">
+                  <td class="px-md py-sm"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-03</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Stripe — Enterprise Pricing Architecture</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Interchange++ unbundling vs. flat-rate take rate</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CFO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cfo">Intermediate</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">89 / 100</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface text-label-sm font-label">Review</button>
+                  </td>
+                </tr>
+
+                <!-- Row 4: Disney/Fox (Completed) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="ma" data-code="CASE-04" onclick="selectCase(&#39;CASE-04&#39;)">
+                  <td class="px-md py-sm"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-04</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Adobe–Figma — Regulatory Walk-Away</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">$1B breakup fee vs. prolonged EU/CMA litigation</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Board Chair</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Executive</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">85 / 100</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface text-label-sm font-label">Review</button>
+                  </td>
+                </tr>
+
+                <!-- Row 5: Boeing (Not Started) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="turnaround" data-code="CASE-05" onclick="selectCase(&#39;CASE-05&#39;)">
+                  <td class="px-md py-sm"><span class="inline-block w-2 h-2 rounded-full bg-outline-variant"></span></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-05</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Boeing — Spirit AeroSystems Re-integration</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Quality control recovery under FAA production caps</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CEO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Executive</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Not Started</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface hover:border-primary-bright text-label-sm font-label">Start</button>
+                  </td>
+                </tr>
+
+                <!-- Row 6: Starbucks (Not Started) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="turnaround" data-code="CASE-06" onclick="selectCase(&#39;CASE-06&#39;)">
+                  <td class="px-md py-sm"><span class="inline-block w-2 h-2 rounded-full bg-outline-variant"></span></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-06</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Starbucks — Throughput vs. Third Place</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mobile-order bottlenecks and China comp recovery</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CEO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cfo">Intermediate</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Not Started</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface hover:border-primary-bright text-label-sm font-label">Start</button>
+                  </td>
+                </tr>
+
+                <!-- Row 7: Novo Nordisk (Completed) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="operations" data-code="CASE-07" onclick="selectCase(&#39;CASE-07&#39;)">
+                  <td class="px-md py-sm"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-07</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Novo Nordisk — GLP-1 Supply Allocation</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">US commercial pricing vs. European fill-finish capacity</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">VP Ops</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-primary-bright">Foundational</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">88 / 100</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface text-label-sm font-label">Review</button>
+                  </td>
+                </tr>
+
+                <!-- Row 8: Broadcom (Not Started) -->
+                <tr class="case-row cursor-pointer hover:bg-surface-container transition-colors duration-state-change" data-domain="ma" data-code="CASE-08" onclick="selectCase(&#39;CASE-08&#39;)">
+                  <td class="px-md py-sm"><span class="inline-block w-2 h-2 rounded-full bg-outline-variant"></span></td>
+                  <td class="px-sm py-sm tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">CASE-08</span></td>
+                  <td class="px-sm py-sm">
+                    <div data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Broadcom–VMware — License Model Overhaul</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Perpetual-to-subscription churn vs. $8.5B EBITDA target</div>
+                  </td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">CFO</span></td>
+                  <td class="px-sm py-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Executive</span></td>
+                  <td class="px-sm py-sm text-right tabular-nums"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Not Started</span></td>
+                  <td class="px-md py-sm text-right">
+                    <button type="button" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface hover:border-primary-bright text-label-sm font-label">Start</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIGHT: SELECTED CASE DOSSIER PREVIEW (32%) -->
+        <aside class="w-[32%] h-full flex flex-col bg-surface border border-outline-variant rounded-md overflow-hidden">
+          <div class="h-9 shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Case Dossier</span>
+            <span id="dossier-code" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">CASE-01</span>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-md">
+            <div>
+              <h2 id="dossier-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ferrari — Growth vs. Exclusivity</h2>
+              <p id="dossier-meta" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-xs">
+                Role: Chief Executive Officer · Est. 45 min · 4 Stakeholders
+              </p>
+            </div>
+
+            <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase mb-xs">Executive Brief</div>
+              <p id="dossier-brief" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">
+                Navigate tension between CFO capex-driven volume expansion (15,200 units) and CMO/COO scarcity &amp; quality guardrails (14,000-unit ceiling + Tail Made mix).
+              </p>
+            </div>
+
+            <div>
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase mb-xs">Boardroom Stakeholders</div>
+              <div id="dossier-stakeholders" class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-container-low border border-outline-variant">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-stakeholder-cfo">Marco Bellini · CFO</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">EBITDA &amp; Capex</span>
+                </div>
+                <div class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-container-low border border-outline-variant">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-stakeholder-cmo">Elena Vance · CMO</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Brand Scarcity</span>
+                </div>
+                <div class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-container-low border border-outline-variant">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-stakeholder-coo">Luca Rossi · COO</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Plant Capacity</span>
+                </div>
+                <div class="flex items-center justify-between px-sm py-xs rounded-sm bg-surface-container-low border border-outline-variant">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-stakeholder-board">Dr. Lindqvist · Board</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">ROCE ≥ 24%</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase mb-xs">Evaluation Rubric</div>
+              <ul class="flex flex-col gap-1 text-body-sm text-on-surface-variant font-body">
+                <li class="flex items-center justify-between"><span>Evidence Synthesis</span><span class="font-mono text-mono-sm text-on-surface">30%</span></li>
+                <li class="flex items-center justify-between"><span>Stakeholder Alignment</span><span class="font-mono text-mono-sm text-on-surface">25%</span></li>
+                <li class="flex items-center justify-between"><span>Strategic &amp; Financial Rigor</span><span class="font-mono text-mono-sm text-on-surface">30%</span></li>
+                <li class="flex items-center justify-between"><span>Risk Mitigation</span><span class="font-mono text-mono-sm text-on-surface">15%</span></li>
+              </ul>
+            </div>
+
+            <div class="mt-auto pt-sm border-t border-outline-variant flex items-center justify-between gap-sm">
+              <span id="dossier-status" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">Phase 2/4 · 00:24:18</span>
+              <button id="dossier-cta" type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-primary text-on-primary hover:bg-primary-bright hover:text-on-secondary transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Resume Simulation</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+
+    const caseData = {
+      'CASE-01': {
+        title: 'Ferrari — Growth vs. Exclusivity',
+        meta: 'Role: Chief Executive Officer · Est. 45 min · 4 Stakeholders',
+        brief: 'Navigate tension between CFO capex-driven volume expansion (15,200 units) and CMO/COO scarcity & quality guardrails (14,000-unit ceiling + Tail Made mix).',
+        status: 'Phase 2/4 · 00:24:18',
+        cta: 'Resume Simulation'
+      },
+      'CASE-02': {
+        title: 'TSMC — Arizona Fab Capex & Yield',
+        meta: 'Role: Chief Operating Officer · Est. 40 min · Score: 92/100',
+        brief: 'Balance US CHIPS Act subsidy commitments against higher US wafer fab operating costs and N3/N4 engineering talent constraints.',
+        status: 'Completed · 92 / 100',
+        cta: 'Review Debrief'
+      },
+      'CASE-03': {
+        title: 'Stripe — Enterprise Pricing Architecture',
+        meta: 'Role: Chief Financial Officer · Est. 35 min · Score: 89/100',
+        brief: 'Restructure enterprise merchant pricing to win Fortune 500 payment volume without eroding net take-rate margins.',
+        status: 'Completed · 89 / 100',
+        cta: 'Review Debrief'
+      },
+      'CASE-04': {
+        title: 'Adobe–Figma — Regulatory Walk-Away',
+        meta: 'Role: Board Chair · Est. 45 min · Score: 85/100',
+        brief: 'Evaluate whether to concede structural remedies to EU/CMA regulators or terminate the $20B acquisition and absorb the $1B reverse breakup fee.',
+        status: 'Completed · 85 / 100',
+        cta: 'Review Debrief'
+      },
+      'CASE-05': {
+        title: 'Boeing — Spirit AeroSystems Re-integration',
+        meta: 'Role: Chief Executive Officer · Est. 50 min · Not Started',
+        brief: 'Restore fuselage quality gates and stabilize 737 MAX production cadence under strict FAA oversight and cash burn constraints.',
+        status: 'Not Started',
+        cta: 'Start Simulation'
+      },
+      'CASE-06': {
+        title: 'Starbucks — Throughput vs. Third Place',
+        meta: 'Role: Chief Executive Officer · Est. 35 min · Not Started',
+        brief: 'Resolve morning peak mobile-order congestion while preserving store-level hospitality and reversing traffic declines.',
+        status: 'Not Started',
+        cta: 'Start Simulation'
+      },
+      'CASE-07': {
+        title: 'Novo Nordisk — GLP-1 Supply Allocation',
+        meta: 'Role: VP Operations · Est. 30 min · Score: 88/100',
+        brief: 'Allocate constrained Wegovy/Ozempic fill-finish capacity across high-margin US commercial channels and European public health contracts.',
+        status: 'Completed · 88 / 100',
+        cta: 'Review Debrief'
+      },
+      'CASE-08': {
+        title: 'Broadcom–VMware — License Model Overhaul',
+        meta: 'Role: Chief Financial Officer · Est. 45 min · Not Started',
+        brief: 'Transition enterprise customers to bundled VCF subscriptions to hit $8.5B EBITDA while managing regulatory and customer churn risk.',
+        status: 'Not Started',
+        cta: 'Start Simulation'
+      }
+    };
+
+    function selectCase(code) {
+      const data = caseData[code];
+      if (!data) return;
+      document.getElementById('dossier-code').textContent = code;
+      document.getElementById('dossier-title').textContent = data.title;
+      document.getElementById('dossier-meta').textContent = data.meta;
+      document.getElementById('dossier-brief').textContent = data.brief;
+      document.getElementById('dossier-status').textContent = data.status;
+      document.getElementById('dossier-cta').querySelector('span').textContent = data.cta;
+
+      document.querySelectorAll('.case-row').forEach(r => {
+        const active = r.dataset.code === code;
+        r.classList.toggle('bg-surface-container', active);
+      });
+    }
+
+    // Domain tabs & search filter
+    let activeDomain = 'all';
+    function filterCases() {
+      const q = document.getElementById('case-search').value.toLowerCase();
+      document.querySelectorAll('.case-row').forEach(row => {
+        const matchesDomain = activeDomain === 'all' || row.dataset.domain === activeDomain;
+        const matchesQuery = row.textContent.toLowerCase().includes(q);
+        row.classList.toggle('hidden', !(matchesDomain && matchesQuery));
+      });
+    }
+
+    document.querySelectorAll('.domain-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeDomain = tab.dataset.domain;
+        document.querySelectorAll('.domain-tab').forEach(t => {
+          const active = t.dataset.domain === activeDomain;
+          t.setAttribute('aria-selected', active);
+          t.classList.toggle('border-primary-bright', active);
+          t.classList.toggle('text-on-surface', active);
+          t.classList.toggle('border-transparent', !active);
+          t.classList.toggle('text-on-surface-variant', !active);
+        });
+        filterCases();
+      });
+    });
+
+    document.getElementById('case-search').addEventListener('input', filterCases);
+  </script>
+
+
+</body></html>

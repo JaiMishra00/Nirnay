@@ -1,3 +1,4 @@
+import RewindDialog from "../components/RewindDialog";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { getModelStatus, sendMessage, type SendMessageRequest } from "../api/messages";
@@ -7,7 +8,7 @@ import BoardroomChat from "../components/BoardroomChat";
 import CaseBrief from "../components/CaseBrief";
 import ChatComposer, { type ChatSubmitLabel } from "../components/ChatComposer";
 import CompletionPanel from "../components/CompletionPanel";
-import DecisionDialog from "../components/DecisionDialog";
+import DecisionForm from "../components/DecisionForm";
 import StakeholderCards from "../components/StakeholderCards";
 import type { SessionAccess, StudentView } from "../types/session";
 
@@ -142,9 +143,12 @@ function Room({ view, focusHeading, onViewChange }: {
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const chat = useChat(view, onViewChange);
-  const [decisionOpen, setDecisionOpen] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+  const [boardroomTab, setBoardroomTab] = useState<"chat" | "people" | "notes">("chat");
+  const [rewindOpen, setRewindOpen] = useState(false);
   const textSize = usePreference("decision-room.text-size", "standard");
   const displayName = usePreference(`decision-room.display-name.${view.sessionId}`, "");
+  const notes = usePreference(`decision-room.notes.${view.sessionId}`, "");
 
   useEffect(() => {
     if (focusHeading) heading.current?.focus();
@@ -172,21 +176,60 @@ function Room({ view, focusHeading, onViewChange }: {
         </details>
       </header>
       <div className="room-columns">
-        <CaseBrief brief={view.brief} publicDilemma={view.publicDilemma}
-          currentRound={view.currentRound} releasedEvidence={view.releasedEvidence} status={view.status} />
         <div className="room-pane boardroom-pane">
-          <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
-            onRecipientChange={chat.setRecipientId} />
-          <BoardroomChat messages={view.chat} releasedEvidence={view.releasedEvidence} fakeMode={chat.fakeMode}>
-            <ChatComposer stakeholders={view.stakeholders} recipientId={chat.recipientId}
-              onRecipientChange={chat.setRecipientId} draft={chat.draft} onDraftChange={chat.setDraft}
-              onSubmit={() => void chat.submit()} submitLabel={chat.submitLabel} pending={chat.pending}
-              completed={view.status === "completed"} error={chat.error} />
-          </BoardroomChat>
+          <div className="panel-bar workspace-tabs">
+            <div className="panel-switches" aria-label="Boardroom views">
+              <button type="button" aria-pressed={boardroomTab === "chat"} onClick={() => setBoardroomTab("chat")}>Boardroom</button>
+              <button type="button" aria-pressed={boardroomTab === "people"} onClick={() => setBoardroomTab("people")}>Stakeholders</button>
+              <button type="button" aria-pressed={boardroomTab === "notes"} onClick={() => setBoardroomTab("notes")}>My notes</button>
+            </div>
+          </div>
+          {boardroomTab === "notes" ? <div className="pane-body">
+            <label className="form-field"><span>Notes for this session</span>
+              <textarea rows={8} value={notes.value} maxLength={12000}
+                onChange={(event) => notes.update(event.target.value)} />
+            </label>
+            <p className="muted" role="status">{notes.saveFailed ? "Browser storage is unavailable." : "Saved in this browser."}</p>
+          </div> : <>
+            <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
+              onRecipientChange={(id) => { chat.setRecipientId(id); setBoardroomTab("chat"); }} />
+            {boardroomTab === "chat" && (
+              <BoardroomChat studentName={displayName.value.trim()} messages={view.chat}
+                releasedEvidence={view.releasedEvidence} fakeMode={chat.fakeMode}>
+                <ChatComposer stakeholders={view.stakeholders} recipientId={chat.recipientId}
+                  onRecipientChange={chat.setRecipientId} draft={chat.draft} onDraftChange={chat.setDraft}
+                  onSubmit={() => void chat.submit()} submitLabel={chat.submitLabel} pending={chat.pending}
+                  completed={view.status === "completed"} error={chat.error} />
+              </BoardroomChat>
+            )}
+          </>}
         </div>
-        <ActionResults results={view.results}>
-          {view.status === "completed" && <CompletionPanel sessionId={view.sessionId} />}
-        </ActionResults>
+        <div className="case-workspace">
+          <CaseBrief brief={view.brief} publicDilemma={view.publicDilemma}
+            currentRound={view.currentRound} releasedEvidence={view.releasedEvidence} status={view.status} />
+          <section className="room-pane results-pane" aria-labelledby="decision-workspace-heading">
+            <div className="panel-bar">
+              <h2 id="decision-workspace-heading">Decision workspace</h2>
+              <div className="panel-switches" aria-label="Decision workspace views">
+                {view.status === "active" && <button type="button" aria-pressed={!showResults}
+                  onClick={() => setShowResults(false)}>Decision</button>}
+                <button type="button" aria-pressed={showResults || view.status === "completed"}
+                  onClick={() => setShowResults(true)}>Consequences <span className="mono">{view.results.length}</span></button>
+              </div>
+            </div>
+            <div className="pane-body">
+              {(showResults || view.status === "completed") && <ActionResults results={view.results} />}
+              {view.status === "active" && (
+                <fieldset hidden={showResults} className="decision-fields" disabled={chat.pending}>
+                  <legend>Commit a decision</legend>
+                  <DecisionForm key={`${view.activeBranchId}:${view.currentRound.id}`} view={view}
+                    onViewChange={onViewChange} onClose={() => setShowResults(true)} />
+                </fieldset>
+              )}
+              {view.status === "completed" && <CompletionPanel sessionId={view.sessionId} />}
+            </div>
+          </section>
+        </div>
       </div>
       <footer className="room-footer">
         <details className="settings">
@@ -199,14 +242,14 @@ function Room({ view, focusHeading, onViewChange }: {
           </div>
         </details>
         <div className="button-row room-actions">
-          <button disabled>Rewind</button>
-          {view.status === "active" && (
-            <button className="primary-button" disabled={chat.pending || !view.currentRound.options.length}
-              onClick={() => setDecisionOpen(true)}>Make decision</button>
-          )}
+          <button disabled={chat.pending || view.checkpoints.length === 0}
+            onClick={() => setRewindOpen(true)}>Rewind</button>
         </div>
       </footer>
-      {decisionOpen && <DecisionDialog view={view} onViewChange={onViewChange} onClose={() => setDecisionOpen(false)} />}
+      {rewindOpen && <RewindDialog view={view} onViewChange={(updated) => {
+        onViewChange(updated);
+        setShowResults(false);
+      }} onClose={() => setRewindOpen(false)} />}
     </main>
   );
 }

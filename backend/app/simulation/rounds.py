@@ -15,15 +15,16 @@ def advance_round(case: CaseVersion, state: BranchState) -> BranchState:
 
 
 def read_decision_events(
-    connection: sqlite3.Connection, branch_id: str,
+    connection: sqlite3.Connection, branch_id: str, through: int | None = None,
 ) -> tuple[DecisionCommittedEvent, ...]:
     rows = connection.execute(
         """
         SELECT id, branch_id, sequence, round_id, payload_json, timestamp
         FROM events WHERE branch_id = ? AND type = 'decision_committed'
+          AND (? IS NULL OR sequence <= ?)
         ORDER BY sequence
         """,
-        (branch_id,),
+        (branch_id, through, through),
     )
     events = []
     for row in rows:

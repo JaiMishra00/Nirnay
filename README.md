@@ -1,31 +1,44 @@
-# Decision Room AI (Nirnay)
+# Nirnay · Decision Room AI
 
-Decision Room AI is a local management-case simulator. Students consult stakeholders, make decisions, and review their effects. Professors will be able to prepare and publish cases in Case Studio.
+Nirnay is a local management-case simulator. Students consult stakeholders, inspect released evidence, and make decisions with deterministic consequences. Professors can review and publish cases from a text PDF or a curated copy.
 
-## Run the Day 1 backend
+## Start the keyless demo
 
-Use Python 3.13 and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root in PowerShell:
+Install Python 3.13, uv, and Node.js 22.12 or later. From the repository root in PowerShell, macOS, or Linux:
 
-```powershell
-Copy-Item .env.example .env
-Set-Location backend
+```sh
+cd frontend
+npm ci
+npm run build
+cd ../backend
 uv sync --locked
+uv run --locked python -m app.cases.seed decision_room.sqlite
 uv run --locked python -m app.main
 ```
 
-Copying the template is optional because the defaults match it. Run the next command in another shell. It should return `{"status":"ok"}`.
+Open http://127.0.0.1:8000. FastAPI serves the built frontend and API on the same loopback origin. The seed command is safe to repeat. Fake-model mode is the default and requires no key. Set `DECISION_ROOM_MODEL_MODE=fake` in a local `.env` if you previously enabled paid mode.
 
-```powershell
-curl.exe --fail http://127.0.0.1:8000/api/health
+For frontend development, keep the API running on port 8000 and run `npm run dev` from `frontend`. Open the loopback URL printed by Vite.
+
+## Try the two workflows
+
+- **Student.** Start *The price of growth*. Ask Finance and Operations about the second shift. Open a cited exhibit, make a decision with a rationale, and review the consequences. Try a free-text strategy and confirm its suggested published option. After both rounds, download the Markdown transcript. Rewind to round one or two to play a different path.
+- **Professor.** Open Case Studio and choose a curated copy or upload a cleared text-based PDF. Supply a decision dilemma and at least one learning objective. Save intake, generate a reviewable draft, edit the facts, personas, choices, or rules, then save and approve. The case appears in the Case Library. Reopen the draft URL after restarting the server to continue review.
+- **Three learners.** Open the same loopback URL in three independent browser profiles. Start the curated case separately in each profile. Use actual profiles or distinct browsers, since tabs in one profile share browser storage.
+
+## Configuration
+
+Copy `.env.example` to `.env` only when overriding defaults. The default database is `backend/decision_room.sqlite`. Studio uses a separate SQLite checkpoint database next to it. For a custom data directory, set `DECISION_ROOM_DATA_DIRECTORY` to a writable path and seed the `decision_room.sqlite` file there.
+
+Paid configuration requires a server-side model name, API key, hard ceiling in microdollars, and input/output rates in microdollars per million tokens. Set the provider input ceiling to at least the selected model’s documented maximum accepted input size. The server reserves the cost of the full configured input ceiling and the maximum output tokens before each call. Set the rates to cover full, uncached provider charges for that model. Credentials and local data belong in ignored files. Use fake mode for routine verification and demos.
+
+## Run checks
+
+```sh
+cd backend
+uv run --locked pytest -q
+cd ../frontend
+npm run build
 ```
 
-The backend runs with one worker. Developer B can point the Vite `/api` proxy at `http://127.0.0.1:8000`. See the [API contract](docs/API_CONTRACT.md) for the response and [development plan](docs/DEVELOPMENT_PLAN.md) for the milestones. The [technical design](docs/TECHNICAL_DESIGN.md) defines the prototype requirements.
-
-## Run the smoke tests
-
-```powershell
-Set-Location backend
-uv run --locked pytest
-```
-
-The tests exercise the health route, settings, mocked OpenAI structured output, BM25, SQLite checkpoint recovery, and PDF text extraction. They use a temporary database and require no API key.
+See the [API contract](docs/API_CONTRACT.md), [architecture](docs/ARCHITECTURE.md), [test report](docs/TEST_REPORT.md), and [demo script](docs/DEMO_SCRIPT.md).

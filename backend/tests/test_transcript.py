@@ -3,7 +3,6 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.api.transcripts import router as transcripts_router
 from app.cases.seed import seed_case
 from app.main import create_app
 from app.storage.database import connect, write_transaction
@@ -22,7 +21,6 @@ def test_transcript_requires_authorized_completed_session_and_exports_public_his
         )
 
     app = create_app(database)
-    app.include_router(transcripts_router, prefix="/api")
     with TestClient(app) as client:
         def start_room():
             response = client.post("/api/sessions", json={"caseVersionId": "price-of-growth-v1"})

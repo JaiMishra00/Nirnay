@@ -12,14 +12,13 @@ type Command =
   | { kind: "submit"; payload: SubmitDecisionRequest }
   | { kind: "refresh" };
 
-interface DecisionDialogProps {
+interface DecisionFormProps {
   view: StudentView;
   onViewChange: (view: StudentView) => void;
   onClose: () => void;
 }
 
-export default function DecisionDialog({ view, onViewChange, onClose }: DecisionDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export default function DecisionForm({ view, onViewChange, onClose }: DecisionFormProps) {
   const inFlight = useRef<AbortController>(null);
   const [mode, setMode] = useState<"option" | "strategy">("option");
   const [choice, setChoice] = useState<{ roundId: string; optionId: string }>();
@@ -36,14 +35,7 @@ export default function DecisionDialog({ view, onViewChange, onClose }: Decision
   const chosenOption = choice?.roundId === round.id ? choice.optionId : undefined;
   const locked = Boolean(pending || retry) || view.status === "completed";
 
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => {
-      inFlight.current?.abort();
-      element?.close();
-    };
-  }, []);
+  useEffect(() => () => inFlight.current?.abort(), []);
 
   async function run(command: Command) {
     if (inFlight.current) return;
@@ -128,14 +120,8 @@ export default function DecisionDialog({ view, onViewChange, onClose }: Decision
   }
 
   return (
-    <dialog ref={dialog} className="room-pane" aria-labelledby="decision-heading"
-      style={{ width: "min(34rem, 88vw)", maxHeight: "85vh", overflow: "auto" }}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!inFlight.current) onClose();
-      }}>
-      <h2 id="decision-heading">Make a decision</h2>
-      <p>{round.title}</p>
+    <div className="decision-editor">
+      <p className="round-label">{round.title}</p>
       <form onSubmit={(event) => { event.preventDefault(); confirm(); }}>
         <fieldset disabled={locked}>
           <legend>Decision method</legend>
@@ -198,7 +184,6 @@ export default function DecisionDialog({ view, onViewChange, onClose }: Decision
         </p>}
         {issue && <p role="alert">{issue}</p>}
         <div className="button-row" style={{ marginTop: "0.75rem" }}>
-          <button type="button" disabled={Boolean(pending)} onClick={onClose}>Cancel</button>
           {retry ? (
             <button type="button" className="primary-button" onClick={() => void run(retry)}>
               {retry.kind === "refresh" ? "Retry refresh" : "Retry request"}
@@ -211,6 +196,6 @@ export default function DecisionDialog({ view, onViewChange, onClose }: Decision
           )}
         </div>
       </form>
-    </dialog>
+    </div>
   );
 }

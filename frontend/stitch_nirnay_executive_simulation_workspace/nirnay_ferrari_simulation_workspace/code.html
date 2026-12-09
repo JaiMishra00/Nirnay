@@ -1,0 +1,1143 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nirnay — Ferrari: Growth vs. Exclusivity</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#101113',
+        'on-background': '#EAECEF',
+        'surface': '#1C1D20',
+        'on-surface': '#EAECEF',
+        'surface-container-lowest': '#101113',
+        'surface-container-low': '#151619',
+        'surface-container': '#222428',
+        'surface-container-high': '#282A2F',
+        'on-surface-variant': '#9CA3AF',
+        'outline': '#6B7280',
+        'outline-variant': '#303238',
+        'primary': '#047857',
+        'on-primary': '#FFFFFF',
+        'primary-bright': '#34D399',
+        'primary-container': '#0E3327',
+        'on-primary-container': '#6EE7B7',
+        'secondary': '#94A3B8',
+        'on-secondary': '#0F172A',
+        'error': '#F87171',
+        'on-error': '#450A0A',
+        'error-container': '#3B181A',
+        'on-error-container': '#FCA5A5',
+        'warning': '#FBBF24',
+        'on-warning': '#422006',
+        'warning-container': '#332510',
+        'on-warning-container': '#FDE68A',
+        'stakeholder-cfo': '#60A5FA',
+        'stakeholder-cmo': '#E2A04E',
+        'stakeholder-coo': '#A78BFA',
+        'stakeholder-board': '#E87996',
+        'stakeholder-ceo': '#34D399',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-toggle': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Thin custom scrollbars matching dark terminal aesthetic */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #151619; }
+    ::-webkit-scrollbar-thumb { background: #303238; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
+    .resizer-v { cursor: col-resize; }
+    .resizer-h { cursor: row-resize; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div id="app-shell" class="min-h-[1024px] h-[1024px] flex flex-col overflow-hidden bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen|||h-[1024px]===h-screen">
+
+    <!-- TOP NAVIGATION BAR (44px) -->
+    <header class="h-[44px] shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between gap-md">
+      <!-- Left: Brand + Back + Case Title -->
+      <div class="flex items-center gap-md min-w-0">
+        <div class="flex items-center gap-xs shrink-0">
+          <div class="w-6 h-6 rounded-sm bg-primary-container border border-primary flex items-center justify-center">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 13V3L13 13V3" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-tight">Nirnay</span>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant shrink-0"></div>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change shrink-0">
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Case Library</span>
+        </button>
+
+        <div class="h-4 w-px bg-outline-variant shrink-0"></div>
+
+        <div class="flex items-center gap-sm min-w-0">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">Ferrari — Growth vs. Exclusivity</span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-stakeholder-ceo shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Role: Chief Executive Officer</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Session Timer + Progress + Settings & Profile -->
+      <div class="flex items-center gap-md shrink-0">
+        <!-- Session Progress -->
+        <div class="flex items-center gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Phase 2/4 · Deliberation</span>
+          <div class="w-20 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+            <div class="w-1/2 h-full bg-primary-bright rounded-full"></div>
+          </div>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant"></div>
+
+        <!-- Session Timer -->
+        <div class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface border border-outline-variant tabular-nums">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i>
+          <span id="session-timer" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">00:24:18</span>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant"></div>
+
+        <!-- Settings & Profile -->
+        <div class="flex items-center gap-xs">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Simulation settings" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+          <button type="button" aria-label="Student profile" class="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">AR</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-PANEL SPLIT WORKSPACE -->
+    <main id="workspace-main" class="flex-1 min-h-0 flex p-xs gap-0 bg-background overflow-hidden">
+
+      <!-- LEFT PANEL: BOARDROOM (50% width, full height) -->
+      <section id="panel-left" class="w-1/2 min-w-[360px] h-full flex flex-col bg-surface border border-outline-variant rounded-md overflow-hidden">
+        <!-- Panel Header: Tabs + Collapse/Expand -->
+        <div class="h-9 shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between">
+          <div role="tablist" aria-label="Boardroom views" class="flex items-center gap-xs h-full">
+            <button role="tab" data-left-tab="boardroom" aria-selected="true" class="left-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-primary-bright text-on-surface transition-colors duration-state-change">
+              <i data-lucide="messages-square" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Boardroom</span>
+            </button>
+            <button role="tab" data-left-tab="stakeholders" aria-selected="false" class="left-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <i data-lucide="users" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Stakeholders</span>
+            </button>
+            <button role="tab" data-left-tab="notes" aria-selected="false" class="left-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <i data-lucide="file-text" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md">My Notes</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-xs">
+            <button type="button" onclick="toggleMaximize(&#39;left&#39;)" aria-label="Expand Boardroom panel" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: BOARDROOM -->
+        <div id="left-content-boardroom" class="left-panel-content flex-1 min-h-0 flex flex-col">
+          <!-- Stakeholder Selection Filter Bar -->
+          <div class="shrink-0 px-md py-sm bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-xs flex-wrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant mr-xs">Address:</span>
+              <button type="button" data-filter="all" class="stakeholder-pill px-sm py-0.5 rounded-sm bg-surface-container-high text-on-surface border border-outline-variant text-label-sm font-label">
+                Everyone
+              </button>
+              <button type="button" data-filter="cfo" class="stakeholder-pill inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface text-on-surface-variant border border-outline-variant hover:text-on-surface text-label-sm font-label">
+                <span class="w-1.5 h-1.5 rounded-full bg-stakeholder-cfo"></span>
+                <span>CFO</span>
+              </button>
+              <button type="button" data-filter="cmo" class="stakeholder-pill inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface text-on-surface-variant border border-outline-variant hover:text-on-surface text-label-sm font-label">
+                <span class="w-1.5 h-1.5 rounded-full bg-stakeholder-cmo"></span>
+                <span>CMO</span>
+              </button>
+              <button type="button" data-filter="coo" class="stakeholder-pill inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface text-on-surface-variant border border-outline-variant hover:text-on-surface text-label-sm font-label">
+                <span class="w-1.5 h-1.5 rounded-full bg-stakeholder-coo"></span>
+                <span>COO</span>
+              </button>
+              <button type="button" data-filter="board" class="stakeholder-pill inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface text-on-surface-variant border border-outline-variant hover:text-on-surface text-label-sm font-label">
+                <span class="w-1.5 h-1.5 rounded-full bg-stakeholder-board"></span>
+                <span>Board Member</span>
+              </button>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant shrink-0 tabular-nums">5 msgs</span>
+          </div>
+
+          <!-- Scrollable Executive Thread -->
+          <div id="chat-thread" class="flex-1 min-h-0 overflow-y-auto px-md py-md flex flex-col gap-md">
+
+            <!-- Message 1: CFO -->
+            <article class="msg-item flex items-start gap-sm" data-speaker="cfo">
+              <div class="w-7 h-7 rounded-sm bg-surface-container-high border border-stakeholder-cfo flex items-center justify-center shrink-0 mt-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cfo">MB</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-sm mb-xs">
+                  <div class="flex items-center gap-xs">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Marco Bellini</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cfo">Chief Financial Officer</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">09:12</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+                  With €3.7B committed to the Maranello E-Building and hybrid powertrains through FY26, keeping output capped at 13,600 units compresses free cash flow. Expanding Purosangue and electric GT allocations toward 15,200 units adds €640M in incremental EBITDA while preserving a 28.4% EBIT margin.
+                </p>
+                <div class="mt-xs flex flex-wrap items-center gap-xs">
+                  <button type="button" onclick="openExhibit(&#39;EX-04&#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant hover:border-primary-bright text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                    <i data-lucide="file-spreadsheet" class="w-3 h-3 text-stakeholder-cfo" aria-hidden="true"></i>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">EX-04 · Capex &amp; Margin Model</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Message 2: CMO (disagrees with CFO) -->
+            <article class="msg-item flex items-start gap-sm" data-speaker="cmo">
+              <div class="w-7 h-7 rounded-sm bg-surface-container-high border border-stakeholder-cmo flex items-center justify-center shrink-0 mt-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">EV</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-sm mb-xs">
+                  <div class="flex items-center gap-xs">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Elena Vance</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-cmo">Chief Marketing Officer</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">09:14</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+                  Marco&#39;s model treats Ferrari like a high-margin industrial OEM. Our 18× EBITDA valuation multiple depends on scarcity. In markets where allocation grew 12% YoY, 24-month secondary residual values slipped 480 bps below MSRP. Pushing past 15,000 units risks eroding collector pricing power.
+                </p>
+                <div class="mt-xs flex flex-wrap items-center gap-xs">
+                  <button type="button" onclick="openExhibit(&#39;EX-03&#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant hover:border-primary-bright text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                    <i data-lucide="trending-down" class="w-3 h-3 text-stakeholder-cmo" aria-hidden="true"></i>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">EX-03 · Secondary Residual Index</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Message 3: Student (CEO) - Visually Distinct -->
+            <article class="msg-item flex items-start gap-sm bg-primary-container border border-primary rounded-md p-sm" data-speaker="ceo">
+              <div class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">YOU</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-sm mb-xs">
+                  <div class="flex items-center gap-xs">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">You</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">Chief Executive Officer</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-primary-container tabular-nums">09:16</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+                  <span class="text-primary-bright font-medium">@CMO</span> <span class="text-primary-bright font-medium">@COO</span> Before we set the FY25–27 ceiling, share the raw collector waitlist attrition data and Maranello&#39;s actual line capacity without adding a third shift. Can we grow revenue through personalization (Tail Made) instead of unit volume?
+                </p>
+              </div>
+            </article>
+
+            <!-- Message 4: COO -->
+            <article class="msg-item flex items-start gap-sm" data-speaker="coo">
+              <div class="w-7 h-7 rounded-sm bg-surface-container-high border border-stakeholder-coo flex items-center justify-center shrink-0 mt-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-coo">LR</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-sm mb-xs">
+                  <div class="flex items-center gap-xs">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Luca Rossi</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-coo">Chief Operating Officer</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">09:18</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+                  On two shifts, Maranello&#39;s paint and assembly bottlenecks cap output at 14,200 units. Going to 15,200 requires a third shift and 420 new specialist hires, which historically drives first-pass quality defects up 1.4×. Tail Made personalization, however, uses existing slots and adds €68K average margin per vehicle.
+                </p>
+                <div class="mt-xs flex flex-wrap items-center gap-xs">
+                  <button type="button" onclick="openExhibit(&#39;EX-02&#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant hover:border-primary-bright text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                    <i data-lucide="factory" class="w-3 h-3 text-stakeholder-coo" aria-hidden="true"></i>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">EX-02 · Maranello Plant Audit</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Message 5: Board Member + Newly Discovered Evidence -->
+            <article class="msg-item flex items-start gap-sm" data-speaker="board">
+              <div class="w-7 h-7 rounded-sm bg-surface-container-high border border-stakeholder-board flex items-center justify-center shrink-0 mt-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-board">HL</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-baseline justify-between gap-sm mb-xs">
+                  <div class="flex items-center gap-xs">
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Dr. Henrik Lindqvist</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-stakeholder-board">Lead Independent Director</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">09:20</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+                  The Board will back either path only if ROCE stays above 24% and top-tier collector retention holds. Elena&#39;s team just compiled the confidential Top-500 Collector Waitlist Survey—review it before locking your recommendation.
+                </p>
+                <div class="mt-xs flex flex-wrap items-center gap-xs">
+                  <button type="button" onclick="openExhibit(&#39;EX-05&#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-primary-container border border-primary text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                    <i data-lucide="sparkles" class="w-3 h-3" aria-hidden="true"></i>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">EX-05 · Collector Waitlist Survey (New)</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+          <!-- Bottom Message Composer -->
+          <div class="shrink-0 bg-surface-container-low border-t border-outline-variant p-sm">
+            <div class="bg-surface border border-outline-variant rounded-md p-sm focus-within:border-primary-bright transition-colors duration-state-change">
+              <textarea id="composer-input" rows="2" placeholder="Ask executives, challenge assumptions, or type @ to mention a stakeholder..." class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder-on-surface-variant focus:ring-0 resize-none font-body"></textarea>
+              <div class="flex items-center justify-between pt-xs border-t border-outline-variant mt-xs">
+                <div class="flex items-center gap-xs">
+                  <button type="button" onclick="insertMention(&#39;@CFO &#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                    <i data-lucide="at-sign" class="w-3 h-3" aria-hidden="true"></i>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Mention</span>
+                  </button>
+                  <button type="button" onclick="switchTopRightTab(&#39;evidence&#39;)" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                    <i data-lucide="paperclip" class="w-3 h-3" aria-hidden="true"></i>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Attach Evidence</span>
+                  </button>
+                </div>
+                <button id="send-btn" type="button" onclick="sendBoardroomMessage()" class="inline-flex items-center gap-xs px-md py-xs rounded-sm bg-primary text-on-primary hover:bg-primary-bright hover:text-on-secondary transition-colors duration-state-change">
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Send</span>
+                  <i data-lucide="send" class="w-3 h-3" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STAKEHOLDERS (Left Panel) -->
+        <div id="left-content-stakeholders" class="left-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+          <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-stakeholder-cfo">Marco Bellini · CFO</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Pro-Expansion</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Prioritizes free cash flow generation to self-fund €3.7B electrification capex without debt dilution.</p>
+          </div>
+          <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-stakeholder-cmo">Elena Vance · CMO</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Pro-Scarcity</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Protects brand equity, 24-month order backlog, and secondary-market residual premiums.</p>
+          </div>
+          <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-stakeholder-coo">Luca Rossi · COO</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Capacity-Constrained</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Flags 14,200-unit two-shift ceiling and quality risks of adding a third shift at Maranello.</p>
+          </div>
+          <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-stakeholder-board">Dr. Henrik Lindqvist · Board</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">ROCE &amp; Governance</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mandates ROCE &gt; 24% and preservation of Ferrari&#39;s luxury valuation multiple.</p>
+          </div>
+        </div>
+
+        <!-- TAB 3: MY NOTES (Left Panel) -->
+        <div id="left-content-notes" class="left-panel-content hidden flex-1 min-h-0 flex flex-col p-md gap-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Executive Scratchpad</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">Saved locally</span>
+          </div>
+          <textarea class="flex-1 w-full bg-surface-container-low border border-outline-variant rounded-sm p-md text-body-md text-on-surface font-body focus:border-primary-bright focus:ring-0 resize-none">- CFO wants 15,200 units (+€640M EBITDA) to fund E-Building capex.
+- CMO warns 12% volume growth already hurt EU residual values (-480 bps).
+- COO says Tail Made personalization adds €68K/car margin without 3rd shift risk.
+- Need to inspect EX-05 before committing decision.</textarea>
+        </div>
+      </section>
+
+      <!-- VERTICAL DRAGGABLE SEPARATOR -->
+      <div id="resizer-v" class="resizer-v w-1 shrink-0 bg-background hover:bg-primary transition-colors duration-state-change flex items-center justify-center" title="Drag to resize panels">
+        <div class="w-px h-8 bg-outline-variant"></div>
+      </div>
+
+      <!-- RIGHT COLUMN: CASE INTELLIGENCE (60% H) + DECISION WORKSPACE (40% H) -->
+      <div id="right-column" class="flex-1 min-w-[360px] h-full flex flex-col gap-0 overflow-hidden">
+
+        <!-- TOP-RIGHT PANEL: CASE INTELLIGENCE (60% height) -->
+        <section id="panel-top-right" class="h-[60%] min-h-[180px] flex flex-col bg-surface border border-outline-variant rounded-md overflow-hidden">
+          <!-- Panel Header: Tabs + Collapse/Expand -->
+          <div class="h-9 shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between">
+            <div role="tablist" aria-label="Case Intelligence views" class="flex items-center gap-xs h-full overflow-x-auto">
+              <button role="tab" data-tr-tab="overview" aria-selected="true" class="tr-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-primary-bright text-on-surface shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Overview</span>
+              </button>
+              <button role="tab" data-tr-tab="case-study" aria-selected="false" class="tr-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Case Study</span>
+              </button>
+              <button role="tab" data-tr-tab="evidence" aria-selected="false" class="tr-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Evidence</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-1 rounded-sm bg-primary-container text-on-primary-container tabular-nums">5</span>
+              </button>
+              <button role="tab" data-tr-tab="financials" aria-selected="false" class="tr-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Financials</span>
+              </button>
+              <button role="tab" data-tr-tab="stakeholders" aria-selected="false" class="tr-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Stakeholders</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="toggleMaximize(&#39;top-right&#39;)" aria-label="Expand Case Intelligence panel" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container shrink-0">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- TOP-RIGHT TAB 1: OVERVIEW -->
+          <div id="tr-content-overview" class="tr-panel-content flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-md">
+            <!-- Company Header -->
+            <div class="flex items-center justify-between gap-md pb-sm border-b border-outline-variant">
+              <div class="flex items-center gap-sm">
+                <div class="w-8 h-8 rounded-sm bg-surface-container border border-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M5 4H19V14C19 18 12 21 12 21C12 21 5 18 5 14V4Z" stroke="#EAECEF" stroke-width="1.75"></path>
+                    <path d="M9 10H15M12 7V15" stroke="#34D399" stroke-width="1.75" stroke-linecap="round"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-xs">
+                    <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ferrari N.V.</h1>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">NYSE: RACE</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Ultra-Luxury Performance Automotive · Maranello, Italy</p>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant">FY24 Simulation</span>
+            </div>
+
+            <!-- Key Business Metrics Strip (4-col grid) -->
+            <div class="grid grid-cols-4 gap-sm">
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">FY23 Shipments</div>
+                <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">13,663 <span class="text-label-sm text-primary-bright">+3.3%</span></div>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">EBIT Margin</div>
+                <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">27.1% <span class="text-label-sm text-primary-bright">+230bps</span></div>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avg. Selling Price</div>
+                <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">€384K</div>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Order Backlog</div>
+                <div data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums mt-0.5">24 mos</div>
+              </div>
+            </div>
+
+            <!-- Situation & Central Strategic Dilemma -->
+            <div class="grid grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Current Business Situation</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                  Strong demand for the Purosangue four-seater and hybrid 296/SF90 lines has stretched Ferrari&#39;s order book to 24 months, while €3.7B in electrification capex through FY26 creates pressure to expand annual cash flow.
+                </p>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Central Strategic Dilemma</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                  Should Ferrari raise annual production past 15,000 units to capture immediate EBITDA, or enforce a strict 14,000-unit scarcity ceiling and monetize via Tail Made pricing and limited-series Icona models?
+                </p>
+              </div>
+            </div>
+
+            <!-- Role + Constraints & Objectives -->
+            <div class="grid grid-cols-2 gap-md pt-xs border-t border-outline-variant">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Your Role &amp; Mandate (CEO)</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                  Synthesize conflicting C-suite priorities, interrogate operational and brand-equity evidence, and commit a 3-year volume and mix strategy to the Board.
+                </p>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Constraints &amp; Objectives</h2>
+                <ul class="flex flex-col gap-1 text-body-sm text-on-surface-variant font-body">
+                  <li class="flex items-center gap-xs"><span class="w-1 h-1 rounded-full bg-primary-bright"></span>Maintain ROCE ≥ 24% during E-Building ramp</li>
+                  <li class="flex items-center gap-xs"><span class="w-1 h-1 rounded-full bg-primary-bright"></span>Protect 24-mo secondary residual premium (&gt;100% MSRP)</li>
+                  <li class="flex items-center gap-xs"><span class="w-1 h-1 rounded-full bg-primary-bright"></span>Self-fund €3.7B EV/hybrid capex without equity dilution</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOP-RIGHT TAB 2: CASE STUDY -->
+          <div id="tr-content-case-study" class="tr-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-md">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Case Background: The Scarcity Equation</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+              Since its 2015 IPO, Ferrari has traded at luxury-goods multiples (~18× EV/EBITDA) rather than automotive peer multiples (~5×–7×). Founder Enzo Ferrari&#39;s maxim—&#34;always deliver one car less than the market demands&#34;—underpins this valuation premium.
+            </p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+              However, the transition to full battery-electric vehicles (first EV debuting Q4 2025) and the success of the Purosangue SUV have created unprecedented volume temptation. Meanwhile, Porsche&#39;s post-IPO volume expansion illustrates the risk of multiple compression when exclusivity erodes.
+            </p>
+          </div>
+
+          <!-- TOP-RIGHT TAB 3: EVIDENCE -->
+          <div id="tr-content-evidence" class="tr-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Case Exhibits &amp; Discovered Intelligence</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Click any exhibit to inspect</span>
+            </div>
+
+            <!-- EX-05 (Newly Discovered) -->
+            <div id="exhibit-EX-05" class="exhibit-card p-sm rounded-sm bg-surface-container-low border border-primary">
+              <div class="flex items-center justify-between gap-sm mb-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">EX-05</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Top-500 Collector Waitlist Survey</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container">New · CMO/Board</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                68% of Top-500 collectors state they would reduce Icona/Special Series allocations if annual volume exceeds 15,000 units. 74% are willing to pay +€55K–€90K for bespoke Tail Made specs.
+              </p>
+            </div>
+
+            <!-- EX-04 (Newly Discovered) -->
+            <div id="exhibit-EX-04" class="exhibit-card p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="flex items-center justify-between gap-sm mb-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-bright">EX-04</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Capex &amp; Margin Sensitivity Model</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container">New · CFO</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                Shows 15,200-unit scenario yields €2.24B EBITDA in FY26, whereas 14,000-unit + Tail Made mix (+18% ASP) yields €2.18B EBITDA with 140 bps higher EBIT margin.
+              </p>
+            </div>
+
+            <!-- EX-03 (Baseline) -->
+            <div id="exhibit-EX-03" class="exhibit-card p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="flex items-center justify-between gap-sm mb-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">EX-03</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Secondary Market Residual Value Index</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-sm bg-surface-container text-on-surface-variant border border-outline-variant">Baseline</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                24-month residual values dropped 480 bps in regions where dealer allocations expanded &gt;10% YoY.
+              </p>
+            </div>
+
+            <!-- EX-02 (Baseline) -->
+            <div id="exhibit-EX-02" class="exhibit-card p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="flex items-center justify-between gap-sm mb-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">EX-02</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Maranello Plant Capacity &amp; Quality Audit</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-sm bg-surface-container text-on-surface-variant border border-outline-variant">Baseline</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                Two-shift ceiling is 14,200 units/yr. Adding a third shift increases defect rate by 1.4× and requires €110M training overhead.
+              </p>
+            </div>
+
+            <!-- EX-01 (Baseline) -->
+            <div id="exhibit-EX-01" class="exhibit-card p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="flex items-center justify-between gap-sm mb-xs">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">EX-01</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Luxury Multiple vs. OEM Peer Benchmark</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-0.5 rounded-sm bg-surface-container text-on-surface-variant border border-outline-variant">Baseline</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+                Ferrari trades at 18.2× EV/EBITDA vs. Hermès (26.4×) and Porsche AG (7.8×).
+              </p>
+            </div>
+          </div>
+
+          <!-- TOP-RIGHT TAB 4: FINANCIALS -->
+          <div id="tr-content-financials" class="tr-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-md">
+            <!-- Compact Financial Table -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto border border-outline-variant rounded-sm bg-surface-container-low">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant bg-surface-container">
+                    <th scope="col" class="px-md py-xs text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Metric</span></th>
+                    <th scope="col" class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">FY22</span></th>
+                    <th scope="col" class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">FY23</span></th>
+                    <th scope="col" class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">FY25E (Cap)</span></th>
+                    <th scope="col" class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">FY25E (Exp)</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant tabular-nums">
+                  <tr class="hover:bg-surface-container">
+                    <td class="px-md py-xs text-on-surface"><span data-design-text-token="body-sm" class="font-body text-body-sm">Shipments (Units)</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">13,221</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">13,663</span></td>
+                    <td class="px-md py-xs text-right text-primary-bright"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">14,000</span></td>
+                    <td class="px-md py-xs text-right text-stakeholder-cfo"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">15,200</span></td>
+                  </tr>
+                  <tr class="hover:bg-surface-container">
+                    <td class="px-md py-xs text-on-surface"><span data-design-text-token="body-sm" class="font-body text-body-sm">Revenue (€B)</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">5.10</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">5.97</span></td>
+                    <td class="px-md py-xs text-right text-primary-bright"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">6.82</span></td>
+                    <td class="px-md py-xs text-right text-stakeholder-cfo"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">7.14</span></td>
+                  </tr>
+                  <tr class="hover:bg-surface-container">
+                    <td class="px-md py-xs text-on-surface"><span data-design-text-token="body-sm" class="font-body text-body-sm">EBIT Margin</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">24.8%</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">27.1%</span></td>
+                    <td class="px-md py-xs text-right text-primary-bright"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">29.8%</span></td>
+                    <td class="px-md py-xs text-right text-stakeholder-cfo"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">28.4%</span></td>
+                  </tr>
+                  <tr class="hover:bg-surface-container">
+                    <td class="px-md py-xs text-on-surface"><span data-design-text-token="body-sm" class="font-body text-body-sm">ROCE</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">22.4%</span></td>
+                    <td class="px-md py-xs text-right text-on-surface-variant"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">25.1%</span></td>
+                    <td class="px-md py-xs text-right text-primary-bright"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">26.2%</span></td>
+                    <td class="px-md py-xs text-right text-stakeholder-cfo"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">24.3%</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Compact SVG Data Visualization: EBIT Margin vs Volume -->
+            <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="flex items-center justify-between mb-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">EBITDA Trajectory (€B) — Scarcity Cap vs. Volume Expansion</span>
+                <div class="flex items-center gap-md">
+                  <span class="inline-flex items-center gap-xs text-label-sm text-primary-bright"><span class="w-2 h-0.5 bg-primary-bright"></span>14K Cap + Tail Made</span>
+                  <span class="inline-flex items-center gap-xs text-label-sm text-stakeholder-cfo"><span class="w-2 h-0.5 bg-stakeholder-cfo"></span>15.2K Expansion</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 560 110" class="w-full h-[100px]" aria-label="EBITDA trajectory chart">
+                <line x1="36" y1="20" x2="540" y2="20" stroke="#303238" stroke-dasharray="2 2"></line>
+                <line x1="36" y1="55" x2="540" y2="55" stroke="#303238" stroke-dasharray="2 2"></line>
+                <line x1="36" y1="90" x2="540" y2="90" stroke="#303238"></line>
+                <text x="6" y="24" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">2.5B</text>
+                <text x="6" y="59" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">2.0B</text>
+                <text x="6" y="94" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">1.5B</text>
+                <polyline fill="none" stroke="#60A5FA" stroke-width="2" points="60,82 180,68 310,48 440,34 525,28"></polyline>
+                <polyline fill="none" stroke="#34D399" stroke-width="2" points="60,82 180,68 310,44 440,30 525,22"></polyline>
+                <text x="52" y="106" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">FY22</text>
+                <text x="170" y="106" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">FY23</text>
+                <text x="300" y="106" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">FY24E</text>
+                <text x="430" y="106" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">FY25E</text>
+                <text x="510" y="106" fill="#9CA3AF" font-size="10" font-family="Red Hat Mono">FY26E</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- TOP-RIGHT TAB 5: STAKEHOLDERS MATRIX -->
+          <div id="tr-content-stakeholders" class="tr-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md">
+            <div class="border border-outline-variant rounded-sm bg-surface-container-low overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant bg-surface-container">
+                    <th class="px-md py-xs text-label-sm font-label text-on-surface-variant">Executive</th>
+                    <th class="px-md py-xs text-label-sm font-label text-on-surface-variant">Volume Stance</th>
+                    <th class="px-md py-xs text-label-sm font-label text-on-surface-variant">Key Red Line</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr>
+                    <td class="px-md py-sm text-body-sm text-stakeholder-cfo font-medium">Marco Bellini (CFO)</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface">Expand to 15,200+</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface-variant">Must self-fund €3.7B capex</td>
+                  </tr>
+                  <tr>
+                    <td class="px-md py-sm text-body-sm text-stakeholder-cmo font-medium">Elena Vance (CMO)</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface">Cap at 14,000</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface-variant">Zero erosion in residual values</td>
+                  </tr>
+                  <tr>
+                    <td class="px-md py-sm text-body-sm text-stakeholder-coo font-medium">Luca Rossi (COO)</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface">Max 14,200 (2 shifts)</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface-variant">Avoid 3rd-shift defect spike</td>
+                  </tr>
+                  <tr>
+                    <td class="px-md py-sm text-body-sm text-stakeholder-board font-medium">Dr. Lindqvist (Board)</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface">Neutral / Value-driven</td>
+                    <td class="px-md py-sm text-body-sm text-on-surface-variant">ROCE ≥ 24% &amp; 18× multiple</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- HORIZONTAL DRAGGABLE SEPARATOR -->
+        <div id="resizer-h" class="resizer-h h-1 shrink-0 bg-background hover:bg-primary transition-colors duration-state-change flex items-center justify-center" title="Drag to resize panels">
+          <div class="h-px w-8 bg-outline-variant"></div>
+        </div>
+
+        <!-- BOTTOM-RIGHT PANEL: DECISION WORKSPACE (40% height) -->
+        <section id="panel-bottom-right" class="flex-1 min-h-[160px] flex flex-col bg-surface border border-outline-variant rounded-md overflow-hidden">
+          <!-- Panel Header: Tabs (Decision + Locked Tabs) -->
+          <div class="h-9 shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between">
+            <div role="tablist" aria-label="Decision Workspace views" class="flex items-center gap-xs h-full">
+              <button role="tab" data-br-tab="decision" aria-selected="true" class="br-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-primary-bright text-on-surface">
+                <i data-lucide="git-commit-horizontal" class="w-3.5 h-3.5 text-primary-bright" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Decision</span>
+              </button>
+              <button role="tab" data-br-tab="consequences" aria-selected="false" class="br-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <i data-lucide="lock" class="lock-icon w-3 h-3 text-on-surface-variant" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Consequences</span>
+              </button>
+              <button role="tab" data-br-tab="feedback" aria-selected="false" class="br-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <i data-lucide="lock" class="lock-icon w-3 h-3 text-on-surface-variant" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Feedback</span>
+              </button>
+              <button role="tab" data-br-tab="alternatives" aria-selected="false" class="br-tab h-full inline-flex items-center gap-xs px-sm border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">
+                <i data-lucide="lock" class="lock-icon w-3 h-3 text-on-surface-variant" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Alternatives</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="toggleMaximize(&#39;bottom-right&#39;)" aria-label="Expand Decision Workspace panel" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- BOTTOM-RIGHT TAB 1: DECISION -->
+          <div id="br-content-decision" class="br-panel-content flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+            <!-- Decision Question -->
+            <div class="flex items-start justify-between gap-md">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary-bright uppercase">Active Decision Prompt</span>
+                <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface mt-0.5">
+                  Set Ferrari&#39;s FY25–FY27 production volume ceiling and margin expansion strategy.
+                </h2>
+              </div>
+            </div>
+
+            <!-- Strategy Selection -->
+            <div class="grid grid-cols-3 gap-xs">
+              <label class="cursor-pointer p-sm rounded-sm bg-primary-container border border-primary flex flex-col gap-0.5">
+                <div class="flex items-center gap-xs">
+                  <input type="radio" name="strategy" value="scarcity" checked class="text-primary bg-surface border-outline-variant focus:ring-0 w-3.5 h-3.5">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Cap at 14K + Tail Made</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary-container">Hold 2 shifts; grow ASP +18%</span>
+              </label>
+
+              <label class="cursor-pointer p-sm rounded-sm bg-surface-container-low border border-outline-variant hover:border-on-surface-variant flex flex-col gap-0.5">
+                <div class="flex items-center gap-xs">
+                  <input type="radio" name="strategy" value="expand" class="text-primary bg-surface border-outline-variant focus:ring-0 w-3.5 h-3.5">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Expand to 15.2K Units</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Add 3rd shift; maximize EBITDA</span>
+              </label>
+
+              <label class="cursor-pointer p-sm rounded-sm bg-surface-container-low border border-outline-variant hover:border-on-surface-variant flex flex-col gap-0.5">
+                <div class="flex items-center gap-xs">
+                  <input type="radio" name="strategy" value="custom" class="text-primary bg-surface border-outline-variant focus:ring-0 w-3.5 h-3.5">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Custom Strategy</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Define hybrid volume target</span>
+              </label>
+            </div>
+
+            <!-- Rationale & Risks 2-col compact editors -->
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="flex flex-col gap-xs">
+                <label for="rationale-input" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Decision Rationale</label>
+                <textarea id="rationale-input" rows="2" placeholder="Synthesize financial and brand-equity trade-offs..." class="w-full bg-surface-container-low border border-outline-variant rounded-sm p-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:border-primary-bright focus:ring-0 resize-none font-body">Capping at 14,000 units preserves our 18.2× luxury multiple and 24-mo waitlist while Tail Made personalization funds E-Building capex without third-shift defect risk.</textarea>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="risk-input" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Anticipated Risks &amp; Mitigation</label>
+                <textarea id="risk-input" rows="2" placeholder="Identify execution risks and guardrails..." class="w-full bg-surface-container-low border border-outline-variant rounded-sm p-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:border-primary-bright focus:ring-0 resize-none font-body">Waitlist fatigue among first-time buyers; mitigate by reserving 15% of Purosangue slots for new-to-brand collectors.</textarea>
+              </div>
+            </div>
+
+            <!-- Supporting Evidence Chips + Commit Decision Action -->
+            <div class="flex items-center justify-between gap-md pt-xs border-t border-outline-variant mt-auto">
+              <div class="flex items-center gap-xs flex-wrap">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Evidence:</span>
+                <button type="button" onclick="toggleEvidenceChip(this)" class="px-sm py-0.5 rounded-sm bg-primary-container border border-primary text-on-primary-container font-mono text-mono-sm">EX-02 ✓</button>
+                <button type="button" onclick="toggleEvidenceChip(this)" class="px-sm py-0.5 rounded-sm bg-primary-container border border-primary text-on-primary-container font-mono text-mono-sm">EX-03 ✓</button>
+                <button type="button" onclick="toggleEvidenceChip(this)" class="px-sm py-0.5 rounded-sm bg-primary-container border border-primary text-on-primary-container font-mono text-mono-sm">EX-05 ✓</button>
+                <button type="button" onclick="toggleEvidenceChip(this)" class="px-sm py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant font-mono text-mono-sm">+ EX-04</button>
+              </div>
+
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="commitDecision()" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-md bg-primary text-on-primary hover:bg-primary-bright hover:text-on-secondary transition-colors duration-state-change shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Commit Decision</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- LOCKED TABS: CONSEQUENCES / FEEDBACK / ALTERNATIVES -->
+          <div id="br-content-locked" class="br-panel-content hidden flex-1 min-h-0 flex flex-col items-center justify-center p-lg text-center">
+            <div class="w-9 h-9 rounded-md bg-surface-container border border-outline-variant flex items-center justify-center mb-sm">
+              <i data-lucide="lock" class="w-4 h-4 text-on-surface-variant" aria-hidden="true"></i>
+            </div>
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Evaluation Locked Until Submission</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant max-w-md mt-xs">
+              Complete your strategy selection, rationale, and supporting evidence in the Decision tab, then click <strong class="text-on-surface">Commit Decision</strong> to unlock simulated outcomes and executive feedback.
+            </p>
+          </div>
+
+          <!-- UNLOCKED CONSEQUENCES (hidden until Commit Decision) -->
+          <div id="br-content-consequences" class="br-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="grid grid-cols-3 gap-sm">
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div class="text-label-sm text-on-surface-variant">FY26E EBIT Margin</div>
+                <div class="font-mono text-mono-md text-primary-bright tabular-nums">29.8% (+270 bps)</div>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div class="text-label-sm text-on-surface-variant">Secondary Residual Index</div>
+                <div class="font-mono text-mono-md text-primary-bright tabular-nums">104.2% MSRP</div>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div class="text-label-sm text-on-surface-variant">Board Confidence</div>
+                <div class="font-mono text-mono-md text-primary-bright tabular-nums">92 / 100</div>
+              </div>
+            </div>
+            <p class="text-body-sm text-on-surface-variant">
+              Holding the 14,000-unit scarcity cap while scaling Tail Made personalization preserved Ferrari&#39;s 18.2× luxury multiple and avoided Maranello third-shift quality defects.
+            </p>
+          </div>
+
+          <!-- UNLOCKED FEEDBACK (hidden until Commit Decision) -->
+          <div id="br-content-feedback" class="br-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div class="text-title-sm text-on-surface">Evidence Usage · Strong</div>
+                <p class="text-body-sm text-on-surface-variant mt-0.5">Cited EX-02, EX-03, and newly discovered EX-05 to reconcile CMO and COO constraints.</p>
+              </div>
+              <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+                <div class="text-title-sm text-on-surface">Strategic Reasoning · 94/100</div>
+                <p class="text-body-sm text-on-surface-variant mt-0.5">Recognized that luxury valuation multiple expansion outweighs marginal unit EBITDA.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- UNLOCKED ALTERNATIVES (hidden until Commit Decision) -->
+          <div id="br-content-alternatives" class="br-panel-content hidden flex-1 min-h-0 overflow-y-auto p-md flex flex-col gap-sm">
+            <div class="p-sm rounded-sm bg-surface-container-low border border-outline-variant">
+              <div class="text-title-sm text-on-surface">Alternative Path: 15,200-Unit Volume Expansion</div>
+              <p class="text-body-sm text-on-surface-variant mt-0.5">Would have generated +€640M gross EBITDA by FY26 but compressed EV/EBITDA multiple from 18.2× to 14.5× (-€11B market cap impact).</p>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Live session timer
+    let seconds = 24 * 60 + 18;
+    setInterval(() => {
+      seconds++;
+      const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      const el = document.getElementById('session-timer');
+      if (el) el.textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    // Left Panel Tabs
+    document.querySelectorAll('.left-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.leftTab;
+        document.querySelectorAll('.left-tab').forEach(t => {
+          const active = t.dataset.leftTab === target;
+          t.setAttribute('aria-selected', active);
+          t.classList.toggle('border-primary-bright', active);
+          t.classList.toggle('text-on-surface', active);
+          t.classList.toggle('border-transparent', !active);
+          t.classList.toggle('text-on-surface-variant', !active);
+        });
+        document.querySelectorAll('.left-panel-content').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `left-content-${target}`);
+        });
+      });
+    });
+
+    // Stakeholder filter pills
+    document.querySelectorAll('.stakeholder-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const filter = pill.dataset.filter;
+        document.querySelectorAll('.stakeholder-pill').forEach(p => {
+          const active = p.dataset.filter === filter;
+          p.classList.toggle('bg-surface-container-high', active);
+          p.classList.toggle('text-on-surface', active);
+          p.classList.toggle('bg-surface', !active);
+          p.classList.toggle('text-on-surface-variant', !active);
+        });
+        document.querySelectorAll('.msg-item').forEach(msg => {
+          if (filter === 'all' || msg.dataset.speaker === filter || msg.dataset.speaker === 'ceo') {
+            msg.classList.remove('hidden');
+          } else {
+            msg.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // Top-Right Panel Tabs
+    function switchTopRightTab(target) {
+      document.querySelectorAll('.tr-tab').forEach(t => {
+        const active = t.dataset.trTab === target;
+        t.setAttribute('aria-selected', active);
+        t.classList.toggle('border-primary-bright', active);
+        t.classList.toggle('text-on-surface', active);
+        t.classList.toggle('border-transparent', !active);
+        t.classList.toggle('text-on-surface-variant', !active);
+      });
+      document.querySelectorAll('.tr-panel-content').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tr-content-${target}`);
+      });
+    }
+    document.querySelectorAll('.tr-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTopRightTab(btn.dataset.trTab));
+    });
+
+    // Clicking an evidence citation in chat opens that exhibit in Case Intelligence
+    function openExhibit(exhibitId) {
+      switchTopRightTab('evidence');
+      document.querySelectorAll('.exhibit-card').forEach(card => {
+        card.classList.remove('border-primary', 'bg-surface-container');
+        card.classList.add('border-outline-variant', 'bg-surface-container-low');
+      });
+      const target = document.getElementById(`exhibit-${exhibitId}`);
+      if (target) {
+        target.classList.remove('border-outline-variant', 'bg-surface-container-low');
+        target.classList.add('border-primary', 'bg-surface-container');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // Bottom-Right Panel Tabs (with lock state)
+    let isSubmitted = false;
+    function switchBottomRightTab(target) {
+      document.querySelectorAll('.br-tab').forEach(t => {
+        const active = t.dataset.brTab === target;
+        t.setAttribute('aria-selected', active);
+        t.classList.toggle('border-primary-bright', active);
+        t.classList.toggle('text-on-surface', active);
+        t.classList.toggle('border-transparent', !active);
+        t.classList.toggle('text-on-surface-variant', !active);
+      });
+      document.querySelectorAll('.br-panel-content').forEach(p => p.classList.add('hidden'));
+      if (target !== 'decision' && !isSubmitted) {
+        document.getElementById('br-content-locked').classList.remove('hidden');
+      } else {
+        document.getElementById(`br-content-${target}`).classList.remove('hidden');
+      }
+    }
+    document.querySelectorAll('.br-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchBottomRightTab(btn.dataset.brTab));
+    });
+
+    function commitDecision() {
+      isSubmitted = true;
+      document.querySelectorAll('.lock-icon').forEach(icon => icon.classList.add('hidden'));
+      switchBottomRightTab('consequences');
+    }
+
+    function toggleEvidenceChip(btn) {
+      const selected = btn.classList.contains('bg-primary-container');
+      if (selected) {
+        btn.classList.remove('bg-primary-container', 'border-primary', 'text-on-primary-container');
+        btn.classList.add('bg-surface-container', 'border-outline-variant', 'text-on-surface-variant');
+        btn.textContent = '+ ' + btn.textContent.replace(' ✓', '').replace('+ ', '');
+      } else {
+        btn.classList.add('bg-primary-container', 'border-primary', 'text-on-primary-container');
+        btn.classList.remove('bg-surface-container', 'border-outline-variant', 'text-on-surface-variant');
+        btn.textContent = btn.textContent.replace('+ ', '') + ' ✓';
+      }
+    }
+
+    function insertMention(text) {
+      const input = document.getElementById('composer-input');
+      input.value += text;
+      input.focus();
+    }
+
+    function sendBoardroomMessage() {
+      const input = document.getElementById('composer-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const thread = document.getElementById('chat-thread');
+      const article = document.createElement('article');
+      article.className = 'msg-item flex items-start gap-sm bg-primary-container border border-primary rounded-md p-sm';
+      article.dataset.speaker = 'ceo';
+      article.innerHTML = `
+        <div class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+          <span class="font-label text-label-sm">YOU</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline justify-between gap-sm mb-xs">
+            <div class="flex items-center gap-xs">
+              <span class="font-title text-title-sm text-on-surface">You</span>
+              <span class="font-label text-label-sm text-on-primary-container">Chief Executive Officer</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-primary-container tabular-nums">Just now</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface text-pretty"></p>
+        </div>`;
+      article.querySelector('p').textContent = text;
+      thread.appendChild(article);
+      input.value = '';
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    // Panel Maximize / Restore
+    let maximized = null;
+    function toggleMaximize(which) {
+      const left = document.getElementById('panel-left');
+      const right = document.getElementById('right-column');
+      const tr = document.getElementById('panel-top-right');
+      const br = document.getElementById('panel-bottom-right');
+      const rv = document.getElementById('resizer-v');
+      const rh = document.getElementById('resizer-h');
+
+      if (maximized === which) {
+        maximized = null;
+        left.classList.remove('hidden', 'w-full');
+        left.classList.add('w-1/2');
+        right.classList.remove('hidden');
+        tr.classList.remove('hidden', 'h-full');
+        tr.classList.add('h-[60%]');
+        br.classList.remove('hidden', 'h-full');
+        rv.classList.remove('hidden');
+        rh.classList.remove('hidden');
+        return;
+      }
+
+      maximized = which;
+      if (which === 'left') {
+        right.classList.add('hidden');
+        rv.classList.add('hidden');
+        left.classList.remove('w-1/2');
+        left.classList.add('w-full');
+      } else if (which === 'top-right') {
+        left.classList.add('hidden');
+        rv.classList.add('hidden');
+        br.classList.add('hidden');
+        rh.classList.add('hidden');
+        tr.classList.remove('h-[60%]');
+        tr.classList.add('h-full');
+      } else if (which === 'bottom-right') {
+        left.classList.add('hidden');
+        rv.classList.add('hidden');
+        tr.classList.add('hidden');
+        rh.classList.add('hidden');
+        br.classList.add('h-full');
+      }
+    }
+
+    // Draggable vertical & horizontal resizers
+    (function initResizers() {
+      const resizerV = document.getElementById('resizer-v');
+      const leftPanel = document.getElementById('panel-left');
+      const main = document.getElementById('workspace-main');
+      let draggingV = false;
+
+      resizerV.addEventListener('mousedown', () => { draggingV = true; document.body.style.userSelect = 'none'; });
+      window.addEventListener('mousemove', (e) => {
+        if (!draggingV) return;
+        const rect = main.getBoundingClientRect();
+        const pct = Math.min(72, Math.max(28, ((e.clientX - rect.left) / rect.width) * 100));
+        leftPanel.style.width = `${pct}%`;
+      });
+
+      const resizerH = document.getElementById('resizer-h');
+      const topRight = document.getElementById('panel-top-right');
+      const rightCol = document.getElementById('right-column');
+      let draggingH = false;
+
+      resizerH.addEventListener('mousedown', () => { draggingH = true; document.body.style.userSelect = 'none'; });
+      window.addEventListener('mousemove', (e) => {
+        if (!draggingH) return;
+        const rect = rightCol.getBoundingClientRect();
+        const pct = Math.min(78, Math.max(25, ((e.clientY - rect.top) / rect.height) * 100));
+        topRight.style.height = `${pct}%`;
+      });
+
+      window.addEventListener('mouseup', () => {
+        draggingV = false;
+        draggingH = false;
+        document.body.style.userSelect = '';
+      });
+    })();
+  </script>
+
+
+</body></html>

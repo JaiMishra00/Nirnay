@@ -71,6 +71,7 @@ class ActionResult(Record):
 class CheckpointSummary(Record):
     id: str
     round_id: str
+    round_title: str | None = None
 
 
 class StudentView(CasePreview):
@@ -134,6 +135,7 @@ def student_view(context: SessionContext) -> StudentView:
     case = context.case
     state = context.branch.state
     current_round = next(round_ for round_ in case.rounds if round_.id == state.round_id)
+    round_titles = {round_.id: round_.title for round_ in case.rounds}
     return StudentView(
         **case_preview(case).model_dump(),
         session_id=context.session.id,
@@ -162,7 +164,9 @@ def student_view(context: SessionContext) -> StudentView:
         chat=[chat_message(case, event) for event in context.chat_events],
         results=[action_result(case, event) for event in context.decision_events],
         checkpoints=[
-            CheckpointSummary(id=checkpoint.id, round_id=checkpoint.round_id)
+            CheckpointSummary(
+                id=checkpoint.id, round_id=checkpoint.round_id, round_title=round_titles[checkpoint.round_id],
+            )
             for checkpoint in context.checkpoints
         ],
         status=state.status,

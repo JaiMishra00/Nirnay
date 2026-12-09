@@ -12,14 +12,17 @@ ChatEvent = StudentMessageEvent | StakeholderReplyEvent
 _EVENT = TypeAdapter(ChatEvent)
 
 
-def read_chat_events(connection: sqlite3.Connection, branch_id: str) -> tuple[ChatEvent, ...]:
+def read_chat_events(
+    connection: sqlite3.Connection, branch_id: str, through: int | None = None,
+) -> tuple[ChatEvent, ...]:
     rows = connection.execute(
         """
         SELECT id, branch_id, sequence, round_id, type, payload_json, timestamp
         FROM events WHERE branch_id = ? AND type IN ('student_message', 'stakeholder_reply')
+          AND (? IS NULL OR sequence <= ?)
         ORDER BY sequence
         """,
-        (branch_id,),
+        (branch_id, through, through),
     )
     events = []
     for row in rows:

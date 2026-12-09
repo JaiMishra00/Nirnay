@@ -1,49 +1,54 @@
 import { useEffect, useRef, useState } from "react";
 import { getCasePreview, listCases, type CaseCard, type CasePreview } from "../api/cases";
-import { saveSessionAccess, startSession } from "../api/sessions";
+import { getSession, readSessionAccess, saveSessionAccess, startSession } from "../api/sessions";
 import type { StudentView } from "../types/session";
 
-type LoadState<T> =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; data: T };
-
 export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) => void }) {
-  const [cases, setCases] = useState<LoadState<CaseCard[]>>({ status: "loading" });
+  const [cases, setCases] = useState<CaseCard[]>();
   const [listAttempt, setListAttempt] = useState(0);
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<LoadState<CasePreview>>({ status: "loading" });
+  const [listError, setListError] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
+  const [preview, setPreview] = useState<CasePreview>();
+  const [previewError, setPreviewError] = useState(false);
   const [previewAttempt, setPreviewAttempt] = useState(0);
-  const startPending = useRef(false);
-  const [startingId, setStartingId] = useState<string | null>(null);
+  const [active, setActive] = useState<StudentView>();
+  const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
+  const startPending = useRef(false);
+  const filtered = cases?.filter((card) => card.title.toLowerCase().includes(query.trim().toLowerCase()));
+  const dossierId = filtered?.some((card) => card.caseVersionId === selected)
+    ? selected : filtered?.[0]?.caseVersionId;
+  const dossier = filtered?.find((item) => item.caseVersionId === dossierId);
 
   useEffect(() => {
     const controller = new AbortController();
     void listCases(controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setCases({ status: "ready", data });
-      },
-      () => {
-        if (!controller.signal.aborted) setCases({ status: "error" });
-      },
+      (cards) => { if (!controller.signal.aborted) setCases(cards); },
+      () => { if (!controller.signal.aborted) setListError(true); },
     );
     return () => controller.abort();
   }, [listAttempt]);
 
   useEffect(() => {
-    if (!previewId) return;
+    const access = readSessionAccess();
+    if (!access) return;
     const controller = new AbortController();
-    void getCasePreview(previewId, controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setPreview({ status: "ready", data });
-      },
-      () => {
-        if (!controller.signal.aborted) setPreview({ status: "error" });
-      },
+    void getSession(access, controller.signal).then(setActive, () => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    setPreview(undefined);
+    setPreviewError(false);
+    if (!dossierId) return;
+    const controller = new AbortController();
+    void getCasePreview(dossierId, controller.signal).then(
+      (card) => { if (!controller.signal.aborted) setPreview(card); },
+      () => { if (!controller.signal.aborted) setPreviewError(true); },
     );
     return () => controller.abort();
-  }, [previewId, previewAttempt]);
+  }, [dossierId, previewAttempt]);
 
   async function start(caseVersionId: string) {
     if (startPending.current) return;
@@ -55,70 +60,80 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
       saveSessionAccess(session);
       onStart(session.view);
     } catch {
-      setStartError("Could not open a session. Check the API connection and allow browser storage, then try again.");
+      setStartError("Could not start the case. Check the API connection and browser storage.");
     } finally {
       startPending.current = false;
-      setStartingId(null);
+      setStartingId("");
     }
   }
 
   return (
     <main className="page">
-      <h1>Case Library</h1>
-      {cases.status === "loading" && <p className="empty-state" role="status">Loading published cases…</p>}
-      {cases.status === "error" && (
-        <div className="empty-state">
-          <p role="alert">Could not load published cases. Check that the case API is running.</p>
-          <button onClick={() => {
-            setCases({ status: "loading" });
-            setListAttempt((attempt) => attempt + 1);
-          }}>Retry</button>
-        </div>
+      <div className="library-heading">
+        <div><h1>Case Library</h1><p className="muted">Browse published decision simulations.</p></div>
+        <a className="button-link" href="/studio">Open Case Studio</a>
+      </div>
+      {active && (
+        <section className="active-session" aria-label="Saved simulation">
+          <div>
+            <p className="round-label">{active.status === "completed" ? "Completed simulation" : "Active simulation"}</p>
+            <h2>{active.title}</h2>
+            <p className="muted">{active.currentRound.title} · {active.results.length} decisions recorded</p>
+          </div>
+          <a className="button-link primary-button" href="/room">{active.status === "completed" ? "Review session" : "Resume simulation"}</a>
+        </section>
       )}
-      {cases.status === "ready" && cases.data.length === 0 && (
-        <p className="empty-state">No cases have been published yet.</p>
-      )}
-      {startError && <p role="alert" className="notice">{startError}</p>}
-      {cases.status === "ready" && cases.data.length > 0 && (
-        <div className="case-list">
-          {cases.data.map((card, index) => (
-            <article className="case-card" key={card.caseVersionId}>
-              <h2>{card.title}</h2>
-              <p>{card.brief}</p>
-              <div className="button-row">
-                <button className="primary-button" disabled={startingId !== null}
-                  onClick={() => void start(card.caseVersionId)}>
-                  {startingId === card.caseVersionId ? "Starting…" : "Start case"}
-                </button>
-                <button aria-expanded={previewId === card.caseVersionId}
-                  aria-controls={previewId === card.caseVersionId ? `case-preview-${index}` : undefined}
-                  onClick={() => {
-                    setPreview({ status: "loading" });
-                    setPreviewId(previewId === card.caseVersionId ? null : card.caseVersionId);
-                  }}>
-                  {previewId === card.caseVersionId ? "Close preview" : "Preview case"}
-                </button>
+      {startError && <p role="alert">{startError}</p>}
+      <div className="library-workspace">
+        <section className="library-panel" aria-labelledby="catalog-heading">
+          <div className="panel-bar">
+            <h2 id="catalog-heading">Case catalog</h2>
+            <input type="search" aria-label="Search cases" placeholder="Search cases" value={query}
+              onChange={(event) => setQuery(event.target.value)} />
+          </div>
+          {listError ? (
+            <div className="dossier-body">
+              <p role="alert">Could not load published cases.</p>
+              <button onClick={() => { setListError(false); setListAttempt((attempt) => attempt + 1); }}>Retry</button>
+            </div>
+          ) : !filtered ? <p className="dossier-body muted" role="status">Loading cases…</p> :
+            filtered.length === 0 ? <p className="dossier-body muted">{query ? "No matching cases." : "No cases have been published."}</p> : (
+              <div className="catalog-scroll">
+                <table className="catalog-table">
+                  <thead><tr><th scope="col">Case</th><th scope="col">Session status</th><th scope="col">Action</th></tr></thead>
+                  <tbody>
+                    {filtered.map((card) => (
+                      <tr key={card.caseVersionId} data-selected={card.caseVersionId === dossierId}>
+                        <td><button className="catalog-case" aria-pressed={card.caseVersionId === dossierId}
+                          onClick={() => setSelected(card.caseVersionId)}>{card.title}</button></td>
+                        <td className="muted">{active?.caseVersionId === card.caseVersionId
+                          ? active.status === "completed" ? "Completed" : "In progress" : "Available"}</td>
+                        <td><button disabled={Boolean(startingId)} onClick={() => void start(card.caseVersionId)}>
+                          {startingId === card.caseVersionId ? "Starting…" : "Start case"}
+                        </button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              {previewId === card.caseVersionId && (
-                <section id={`case-preview-${index}`} className="case-preview" aria-label={`${card.title} preview`}>
-                  {preview.status === "loading" && <p role="status">Loading preview…</p>}
-                  {preview.status === "error" && <>
-                    <p role="alert">Could not load the case preview.</p>
-                    <button onClick={() => {
-                      setPreview({ status: "loading" });
-                      setPreviewAttempt((attempt) => attempt + 1);
-                    }}>Retry preview</button>
-                  </>}
-                  {preview.status === "ready" && <>
-                    <h3>Decision dilemma</h3>
-                    <p>{preview.data.publicDilemma}</p>
-                  </>}
-                </section>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+            )}
+        </section>
+        <section className="library-panel" aria-labelledby="dossier-heading">
+          <div className="panel-bar"><h2 id="dossier-heading">Case dossier</h2></div>
+          <div className="dossier-body">
+            {dossier ? <>
+              <h2>{dossier.title}</h2>
+              <p>{dossier.brief}</p>
+              {preview && preview.caseVersionId === dossierId ? <><h3>Decision dilemma</h3><p>{preview.publicDilemma}</p></> :
+                previewError ? <p role="alert">Preview unavailable. <button onClick={() => setPreviewAttempt((attempt) => attempt + 1)}>Retry preview</button></p> :
+                  <p className="muted" role="status">Loading dossier…</p>}
+              <button className="primary-button" disabled={Boolean(startingId)} onClick={() => void start(dossier.caseVersionId)}>
+                {startingId === dossier.caseVersionId ? "Starting…" : "Start simulation"}
+              </button>
+            </> : <p className="muted">Select a case to review its brief and dilemma.</p>}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

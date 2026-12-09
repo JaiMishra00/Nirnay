@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ChatMessage, ReleasedEvidence } from "../types/session";
 import EvidenceViewer, { evidenceSourceLabel } from "./EvidenceViewer";
 
-export default function BoardroomChat({ messages, releasedEvidence, fakeMode, children }: {
+export default function BoardroomChat({ messages, releasedEvidence, fakeMode, studentName, children }: {
   messages: ChatMessage[];
   releasedEvidence: ReleasedEvidence[];
   fakeMode: boolean;
+  studentName: string;
   children: ReactNode;
 }) {
   const timeline = useRef<HTMLOListElement>(null);
@@ -20,15 +21,17 @@ export default function BoardroomChat({ messages, releasedEvidence, fakeMode, ch
 
   return (
     <section className="chat-section" aria-labelledby="chat-heading">
-      <h2 id="chat-heading">Boardroom chat</h2>
-      {fakeMode && <small className="muted">Fake model mode</small>}
+      <div className="chat-header">
+        <h2 id="chat-heading">Boardroom</h2>
+        {fakeMode && <small className="muted">Fake model mode</small>}
+      </div>
       {messages.length === 0 ? (
         <p className="muted chat-timeline">No messages yet.</p>
       ) : (
         <ol className="chat-timeline" ref={timeline} tabIndex={0} aria-label="Conversation" role="log">
           {messages.map((message) => (
-            <li key={message.id}>
-              <strong>{message.senderName}</strong>
+            <li key={message.id} data-speaker={message.stakeholderId ?? "student"}>
+              <strong>{message.stakeholderId ? message.senderName : studentName || message.senderName}</strong>
               <p>{message.text}</p>
               {message.citations.length > 0 && (
                 <div className="button-row" aria-label="Cited evidence" style={{ marginTop: "0.4rem" }}>
