@@ -134,6 +134,7 @@ export default function CaseReview({ candidate, onChange, errors, sourcePages }:
             <TextField label="Portrait (optional)" value={person.portrait ?? ""} onChange={(portrait) => update({ portrait: portrait || null })} />
           </div>
           <TextField label="Persona instructions" value={person.persona} rows={2} onChange={(persona) => update({ persona })} />
+          <TextField label="Public archetype" value={person.archetype ?? ""} onChange={(archetype) => update({ archetype: archetype || null })} />
           <fieldset><legend>Allowed evidence</legend>
             {candidate.facts.map((fact, factIndex) => <label className="form-field" key={factIndex}>
               <span><input type="checkbox" checked={person.evidenceIds.includes(fact.id)} onChange={(event) => update({

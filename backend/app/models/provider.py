@@ -9,8 +9,11 @@ from langchain_openai import ChatOpenAI
 from openai import (
     APIError,
     APITimeoutError,
+    AuthenticationError,
     ContentFilterFinishReasonError,
     LengthFinishReasonError,
+    NotFoundError,
+    PermissionDeniedError,
     RateLimitError,
 )
 from pydantic import BaseModel, ValidationError
@@ -80,7 +83,16 @@ class OpenAIReplyModel:
                 self.guard.invoke(attempt, measured_input, self.max_output_tokens, call)
         except APITimeoutError:
             raise ModelError(503, "provider_timeout", "The model request timed out.") from None
-        except RateLimitError:
+        except AuthenticationError:
+            raise ModelError(503, "provider_unavailable",
+                             "OpenAI rejected the configured API key. Update Nirnay's .env and restart the app.") from None
+        except (NotFoundError, PermissionDeniedError):
+            raise ModelError(503, "provider_unavailable",
+                             "This OpenAI project does not have access to the configured model.") from None
+        except RateLimitError as error:
+            if error.code in {"insufficient_quota", "billing_hard_limit_reached"}:
+                raise ModelError(429, "provider_rate_limit",
+                                 "The OpenAI project has insufficient API quota. Check its billing or project limits.") from None
             raise ModelError(429, "provider_rate_limit", "The model provider is rate limited.") from None
         except (ContentFilterFinishReasonError, LengthFinishReasonError, OutputParserException, ValidationError):
             raise invalid_reply() from None

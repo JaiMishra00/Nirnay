@@ -23,5 +23,5 @@ export function sendMessage(access: SessionAccess, message: SendMessageRequest, 
 }
 
 export function getModelStatus(signal: AbortSignal) {
-  return requestJson<{ mode: "fake" | "openai" }>("/model-status", { signal, cache: "no-store" });
+  return requestJson<{ mode: import("../types/session").ModelMode }>("/model-status", { signal, cache: "no-store" });
 }

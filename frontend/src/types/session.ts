@@ -1,7 +1,10 @@
+export type ModelMode = "fake" | "openai" | "gemini" | "anthropic" | "cline" | "ollama";
+
 export interface Stakeholder {
   id: string;
   displayName: string;
   role: string;
+  archetype?: string;
   portrait?: string;
 }
 
@@ -62,14 +65,16 @@ export interface StudentView {
   chat: ChatMessage[];
   results: ActionResult[];
   checkpoints: { id: string; roundId: string; roundTitle?: string }[];
+  activity?: { timestamp: string; roundTitle: string; action: string }[];
   status: "active" | "completed";
 }
 
 export interface SessionAccess {
   sessionId: string;
-  accessSecret: string;
+  accessSecret?: string;
 }
 
 export interface StartedSession extends SessionAccess {
+  accessSecret: string;
   view: StudentView;
 }

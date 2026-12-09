@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 from app.models.schemas import ModelError
@@ -17,12 +18,17 @@ def claim_chat_command(
     session = context.session
     with write_transaction(connection):
         previous = find_command(connection, "session", session.id, request_id, request_hash)
-        if previous is not None:
-            return previous
-
         current = connection.execute(
             "SELECT revision, active_branch_id FROM sessions WHERE id = ?", (session.id,)
         ).fetchone()
+        if previous is not None:
+            result = json.loads(previous)
+            view = result.get("view", result)
+            proposal = result.get("proposal") or {}
+            branch = view.get("active_branch_id", view.get("activeBranchId")) or proposal.get("branch_id", proposal.get("branchId"))
+            if current is None or current["active_branch_id"] != context.branch.id or (branch and branch != context.branch.id):
+                raise stale_revision()
+            return previous
         if (
             current is None
             or expected_revision != session.revision

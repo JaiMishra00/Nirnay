@@ -19,7 +19,7 @@ export async function requestJson<T = unknown>(
     }
     throw new ApiError(response.status);
   }
-  return response.json();
+  return response.status === 204 ? undefined as T : response.json();
 }
 
 export class ApiError extends Error {

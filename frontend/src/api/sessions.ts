@@ -2,6 +2,9 @@ import type { SessionAccess, StartedSession, StudentView } from "../types/sessio
 import { requestJson } from "./client";
 
 const sessionKey = "decision-room.active-session";
+const savedPrefix = "decision-room.saved-session.";
+
+export const roomUrl = (sessionId: string) => `/room?session=${encodeURIComponent(sessionId)}`;
 
 export function startSession(caseVersionId: string) {
   return requestJson<StartedSession>("/sessions", {
@@ -21,12 +24,14 @@ export function getSession(access: SessionAccess, signal: AbortSignal) {
 
 export function saveSessionAccess({ sessionId, accessSecret }: SessionAccess) {
   if (!sessionId || !accessSecret) throw new Error("Incomplete session credentials.");
-  window.localStorage.setItem(sessionKey, JSON.stringify({ sessionId, accessSecret }));
+  const serialized = JSON.stringify({ sessionId, accessSecret });
+  window.localStorage.setItem(`${savedPrefix}${sessionId}`, serialized);
+  window.localStorage.setItem(sessionKey, serialized);
 }
 
-export function readSessionAccess(): SessionAccess | null {
+function readStoredAccess(key: string): SessionAccess | null {
   try {
-    const stored = window.localStorage.getItem(sessionKey);
+    const stored = window.localStorage.getItem(key);
     if (!stored) return null;
     const access: Partial<SessionAccess> | null = JSON.parse(stored);
     if (typeof access?.sessionId === "string" && access.sessionId &&
@@ -37,4 +42,55 @@ export function readSessionAccess(): SessionAccess | null {
     return null;
   }
   return null;
+}
+
+export function readSessionAccess(): SessionAccess | null {
+  const sessionId = new URLSearchParams(window.location.search).get("session");
+  if (!sessionId) return readStoredAccess(sessionKey);
+  const legacy = readStoredAccess(sessionKey);
+  return readStoredAccess(`${savedPrefix}${sessionId}`) ?? (legacy?.sessionId === sessionId ? legacy : { sessionId });
+}
+
+export function guestSessions(): SessionAccess[] {
+  const latest = readStoredAccess(sessionKey);
+  const entries = new Map<string, SessionAccess>();
+  if (latest) entries.set(latest.sessionId, latest);
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (!key.startsWith(savedPrefix)) continue;
+      const access = readStoredAccess(key);
+      if (access) entries.set(access.sessionId, access);
+    }
+  } catch { /* Browser storage may be disabled. */ }
+  return [...entries.values()];
+}
+
+export async function claimGuestSession(access: SessionAccess) {
+  const oldNotesKey = "decision-room.notes." + access.sessionId;
+  let oldNotes: string | null = null;
+  try { oldNotes = window.localStorage.getItem(oldNotesKey); }
+  catch { /* Ownership can still be saved on the server. */ }
+  if (oldNotes) {
+    const current = await getNotes(access, AbortSignal.timeout(10000));
+    if (current.revision === 0) await saveNotes(access, { text: oldNotes, revision: 0 });
+  }
+  await requestJson<void>(`/sessions/${encodeURIComponent(access.sessionId)}/claim`, { method: "POST" }, access.accessSecret);
+  try {
+    window.localStorage.removeItem(oldNotesKey);
+    window.localStorage.removeItem(`${savedPrefix}${access.sessionId}`);
+    if (readStoredAccess(sessionKey)?.sessionId === access.sessionId) window.localStorage.removeItem(sessionKey);
+  } catch { /* The server has already saved ownership. */ }
+}
+
+export interface SessionNotes { text: string; revision: number }
+
+export function getNotes(access: SessionAccess, signal: AbortSignal) {
+  return requestJson<SessionNotes>(`/sessions/${encodeURIComponent(access.sessionId)}/notes`,
+    { signal, cache: "no-store" }, access.accessSecret);
+}
+
+export function saveNotes(access: SessionAccess, notes: SessionNotes) {
+  return requestJson<SessionNotes>(`/sessions/${encodeURIComponent(access.sessionId)}/notes`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(notes), keepalive: true,
+  }, access.accessSecret);
 }

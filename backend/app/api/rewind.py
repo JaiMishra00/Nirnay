@@ -1,5 +1,6 @@
 import sqlite3
 from dataclasses import replace
+from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Annotated
 from uuid import uuid4
@@ -65,6 +66,7 @@ def _rewind(
         id=str(uuid4()), session_id=context.session.id,
         parent_checkpoint_id=checkpoint.id, state=checkpoint.snapshot,
     )
+    timestamp = datetime.now(timezone.utc).isoformat()
     with write_transaction(connection):
         advance_chat_revision(connection, context)
         connection.execute(
@@ -74,6 +76,7 @@ def _rewind(
         connection.execute(
             "UPDATE sessions SET active_branch_id = ? WHERE id = ?", (branch.id, branch.session_id),
         )
+        connection.execute("INSERT INTO rewind_events VALUES (?, ?, ?)", (branch.id, context.branch.id, timestamp))
         checkpoints, chat, decisions = read_lineage(connection, branch, context.case.id)
         session = context.session.model_copy(
             update={"active_branch_id": branch.id, "revision": context.session.revision + 1},
@@ -81,6 +84,7 @@ def _rewind(
         view = student_view(replace(
             context, session=session, branch=branch, checkpoints=checkpoints,
             chat_events=chat, decision_events=decisions,
+            rewinds=(*context.rewinds, (timestamp, checkpoint.round_id)),
         ))
         complete_chat_command(connection, session.id, request_id, view.model_dump_json())
     return view

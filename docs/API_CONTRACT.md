@@ -70,3 +70,12 @@ Checkpoint summaries also include `roundTitle` on newly returned views. A second
 | `POST /api/drafts/{id}/publish` | `{requestId, expectedRevision}` approves the saved revision and returns its published case preview. A repeat approval returns the same version. |
 
 Draft APIs are for the trusted local professor workstation. Student case and session APIs use public projections. The app serves all routes on loopback.
+
+## Local accounts and saved progress
+
+- `POST /api/account/register` accepts `{username, password, role, classCode?}`. A professor receives a generated class code. A student can join that professor's class at registration. `POST /api/account/login` accepts `{username, password, role?}` and checks the role if supplied. Both set an HTTP-only cookie. `GET /api/account` returns the signed-in account or `null`. `POST /api/account/logout` revokes the cookie session.
+- `GET /api/account/simulations` lists simulations owned by the signed-in account. Starting a simulation while signed in saves it to that account. Account-owned sessions accept the owner cookie. Guest sessions continue to accept their original session bearer. `POST /api/sessions/{id}/claim` transfers a guest session to the signed-in account using the guest bearer as proof.
+- `GET /api/account/class` is professor-only and returns enrolled students, active progress, and activity metadata from all attempts. It excludes session credentials, notes, chat text, rationales, and teaching inputs. Case Studio requires professor access once a professor account exists, and new drafts are private to their creator.
+- `GET` and `PUT /api/sessions/{id}/notes` read or save private notes as `{text, revision}`. Edits require the current notes revision. Notes are session-wide and survive a rewind.
+- Session views include a public `archetype` where available and chronological `activity`. Activity includes active-lineage milestones and rewind records. Replays of successful commands from an older branch return `409 stale_revision` when they would expose the prior branch response.
+- `GET /api/model-status` returns the configured mode, including `ollama` for the local provider, `gemini` for Google Gemini, `anthropic` for Claude, and `cline` for Cline's gateway. The route does not contact a provider or disclose credentials.

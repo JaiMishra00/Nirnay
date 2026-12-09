@@ -64,11 +64,15 @@ def get_draft(connection: sqlite3.Connection, draft_id: str) -> CaseDraft:
 
 def create_draft(
     path: Path, source_version_id: str | None, inputs: ProfessorInputs, request_id: str, request_hash: str,
+    owner_id: str | None = None,
 ) -> CaseDraft:
     validate_professor_inputs(inputs)
     draft = CaseDraft(id=request_id, revision=0, status="intake",
                       source_version_id=source_version_id, professor_inputs=inputs)
     with connect(path) as connection, write_transaction(connection):
+        owner = connection.execute("SELECT account_id FROM draft_owners WHERE draft_id = ?", (draft.id,)).fetchone()
+        if owner and owner["account_id"] != owner_id:
+            raise ModelError(404, "draft_not_found", "This draft could not be found.")
         previous = find_command(connection, "draft", draft.id, request_id, request_hash)
         if previous is not None:
             return CaseDraft.model_validate_json(previous)
@@ -80,6 +84,8 @@ def create_draft(
                VALUES (?, ?, ?, ?, ?)""",
             (draft.id, draft.revision, draft.status, source_version_id, inputs.model_dump_json()),
         )
+        if owner_id is not None:
+            connection.execute("INSERT INTO draft_owners VALUES (?, ?)", (draft.id, owner_id))
         finish_command(connection, "draft", draft.id, request_id, draft.model_dump_json())
     return draft
 

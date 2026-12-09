@@ -106,5 +106,6 @@ def test_fake_mode_needs_no_key_and_openai_requires_guard(monkeypatch) -> None:
     assert isinstance(create_app().state.reply_model, FakeReplyModel)
 
     monkeypatch.setenv("DECISION_ROOM_MODEL_MODE", "openai")
+    monkeypatch.setenv("DECISION_ROOM_MODEL_BUDGET_MICROUSD", "0")
     with pytest.raises(RuntimeError, match="enforced spend guard"):
         create_app()

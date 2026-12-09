@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { getSavedSimulations, type Account, type SavedSimulation } from "../api/accounts";
 import { getCasePreview, listCases, type CaseCard, type CasePreview } from "../api/cases";
-import { getSession, readSessionAccess, saveSessionAccess, startSession } from "../api/sessions";
-import type { StudentView } from "../types/session";
+import { claimGuestSession, getSession, guestSessions, roomUrl, saveSessionAccess, startSession } from "../api/sessions";
+import type { SessionAccess, StudentView } from "../types/session";
 
-export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) => void }) {
+export default function CaseLibrary({ account, onStart }: { account: Account | null; onStart: (view: StudentView) => void }) {
   const [cases, setCases] = useState<CaseCard[]>();
   const [listAttempt, setListAttempt] = useState(0);
   const [listError, setListError] = useState(false);
@@ -12,7 +13,12 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
   const [preview, setPreview] = useState<CasePreview>();
   const [previewError, setPreviewError] = useState(false);
   const [previewAttempt, setPreviewAttempt] = useState(0);
-  const [active, setActive] = useState<StudentView>();
+  const [saved, setSaved] = useState<SavedSimulation[]>([]);
+  const [guests, setGuests] = useState<{ access: SessionAccess; view: StudentView }[]>([]);
+  const [savedError, setSavedError] = useState(false);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const [savedAttempt, setSavedAttempt] = useState(0);
+  const [claimingId, setClaimingId] = useState("");
   const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
   const startPending = useRef(false);
@@ -31,12 +37,25 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
   }, [listAttempt]);
 
   useEffect(() => {
-    const access = readSessionAccess();
-    if (!access) return;
     const controller = new AbortController();
-    void getSession(access, controller.signal).then(setActive, () => {});
+    setLoadingSaved(true);
+    setSavedError(false);
+    void Promise.all([
+      account ? getSavedSimulations(controller.signal) : Promise.resolve([]),
+      Promise.all(guestSessions().map(async (access) => {
+        try { return { access, view: await getSession(access, controller.signal) }; }
+        catch { return null; }
+      })),
+    ]).then(([simulations, browserSessions]) => {
+      if (controller.signal.aborted) return;
+      setSaved(simulations);
+      setGuests(browserSessions.filter((session) => session !== null).filter((session) =>
+        !simulations.some((item) => item.sessionId === session.view.sessionId)));
+    }, () => { if (!controller.signal.aborted) setSavedError(true); }).finally(() => {
+      if (!controller.signal.aborted) setLoadingSaved(false);
+    });
     return () => controller.abort();
-  }, []);
+  }, [account, savedAttempt]);
 
   useEffect(() => {
     setPreview(undefined);
@@ -57,7 +76,7 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
     setStartError("");
     try {
       const session = await startSession(caseVersionId);
-      saveSessionAccess(session);
+      if (!account) saveSessionAccess(session);
       onStart(session.view);
     } catch {
       setStartError("Could not start the case. Check the API connection and browser storage.");
@@ -67,22 +86,49 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
     }
   }
 
+  const attempts = [
+    ...saved,
+    ...guests.map(({ view }) => ({ sessionId: view.sessionId, caseVersionId: view.caseVersionId, title: view.title,
+      roundTitle: view.currentRound.title, status: view.status, decisions: view.results.length })),
+  ];
+  const attemptFor = (caseVersionId: string) => attempts.find((attempt) => attempt.caseVersionId === caseVersionId);
+  const dossierAttempt = dossier && attemptFor(dossier.caseVersionId);
+  const resumeLabel = (status: string) => status === "completed" ? "Review simulation" : "Resume simulation";
+
+  async function claim(access: SessionAccess) {
+    setClaimingId(access.sessionId);
+    setStartError("");
+    try {
+      await claimGuestSession(access);
+      setSavedAttempt((value) => value + 1);
+    } catch (error) {
+      setStartError(error instanceof Error ? error.message : "Could not link the saved simulation.");
+    } finally {
+      setClaimingId("");
+    }
+  }
+
   return (
     <main className="page">
       <div className="library-heading">
         <div><h1>Case Library</h1><p className="muted">Browse published decision simulations.</p></div>
-        <a className="button-link" href="/studio">Open Case Studio</a>
+        {account?.role === "professor" && <a className="button-link" href="/classroom">View class progress</a>}
       </div>
-      {active && (
-        <section className="active-session" aria-label="Saved simulation">
+      {savedError && <p role="alert">Could not load saved simulations. <button onClick={() => setSavedAttempt((value) => value + 1)}>Retry</button></p>}
+      {attempts.map((attempt) => (
+        <section className="active-session" aria-label="Saved simulation" key={attempt.sessionId}>
           <div>
-            <p className="round-label">{active.status === "completed" ? "Completed simulation" : "Active simulation"}</p>
-            <h2>{active.title}</h2>
-            <p className="muted">{active.currentRound.title} · {active.results.length} decisions recorded</p>
+            <p className="round-label">{attempt.status === "completed" ? "Completed simulation" : "Saved simulation"}</p>
+            <h2>{attempt.title}</h2>
+            <p className="muted">{attempt.roundTitle} · {attempt.decisions} decisions recorded</p>
           </div>
-          <a className="button-link primary-button" href="/room">{active.status === "completed" ? "Review session" : "Resume simulation"}</a>
+          <div className="button-row">
+            <a className="button-link primary-button" href={roomUrl(attempt.sessionId)}>{resumeLabel(attempt.status)}</a>
+            {account && guests.filter(({ access }) => access.sessionId === attempt.sessionId).map(({ access }) =>
+              <button key={access.sessionId} disabled={Boolean(claimingId)} onClick={() => void claim(access)}>Save to my account</button>)}
+          </div>
         </section>
-      )}
+      ))}
       {startError && <p role="alert">{startError}</p>}
       <div className="library-workspace">
         <section className="library-panel" aria-labelledby="catalog-heading">
@@ -102,17 +148,19 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
                 <table className="catalog-table">
                   <thead><tr><th scope="col">Case</th><th scope="col">Session status</th><th scope="col">Action</th></tr></thead>
                   <tbody>
-                    {filtered.map((card) => (
+                    {filtered.map((card) => {
+                      const attempt = attemptFor(card.caseVersionId);
+                      return (
                       <tr key={card.caseVersionId} data-selected={card.caseVersionId === dossierId}>
                         <td><button className="catalog-case" aria-pressed={card.caseVersionId === dossierId}
                           onClick={() => setSelected(card.caseVersionId)}>{card.title}</button></td>
-                        <td className="muted">{active?.caseVersionId === card.caseVersionId
-                          ? active.status === "completed" ? "Completed" : "In progress" : "Available"}</td>
-                        <td><button disabled={Boolean(startingId)} onClick={() => void start(card.caseVersionId)}>
+                        <td className="muted">{attempt ? attempt.status === "completed" ? "Completed" : "In progress" : "Available"}</td>
+                        <td>{attempt ? <a className="button-link" href={roomUrl(attempt.sessionId)}>{resumeLabel(attempt.status)}</a> :
+                          <button disabled={Boolean(startingId) || loadingSaved || savedError} onClick={() => void start(card.caseVersionId)}>
                           {startingId === card.caseVersionId ? "Starting…" : "Start case"}
-                        </button></td>
+                        </button>}</td>
                       </tr>
-                    ))}
+                    ); })}
                   </tbody>
                 </table>
               </div>
@@ -127,9 +175,11 @@ export default function CaseLibrary({ onStart }: { onStart: (view: StudentView) 
               {preview && preview.caseVersionId === dossierId ? <><h3>Decision dilemma</h3><p>{preview.publicDilemma}</p></> :
                 previewError ? <p role="alert">Preview unavailable. <button onClick={() => setPreviewAttempt((attempt) => attempt + 1)}>Retry preview</button></p> :
                   <p className="muted" role="status">Loading dossier…</p>}
-              <button className="primary-button" disabled={Boolean(startingId)} onClick={() => void start(dossier.caseVersionId)}>
+              {dossierAttempt ? <a className="button-link primary-button" href={roomUrl(dossierAttempt.sessionId)}>
+                {resumeLabel(dossierAttempt.status)}</a> :
+              <button className="primary-button" disabled={Boolean(startingId) || loadingSaved || savedError} onClick={() => void start(dossier.caseVersionId)}>
                 {startingId === dossier.caseVersionId ? "Starting…" : "Start simulation"}
-              </button>
+              </button>}
             </> : <p className="muted">Select a case to review its brief and dilemma.</p>}
           </div>
         </section>

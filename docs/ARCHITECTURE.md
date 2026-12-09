@@ -20,6 +20,12 @@ SQLite keeps command IDs, payload hashes, and recorded results. A matching reque
 
 The model adapter uses one provider and disables SDK retries. A server-wide queue permits up to three paid calls and waits at most two seconds for a slot. A transactional reservation checks the global ceiling and the 12-attempt stakeholder limit per student session across rewinds. Missing call usage retains the reserved amount. Curated choices and authored explanations work without provider access.
 
+Ollama mode calls the loopback API with a Pydantic JSON schema and validates the returned data. It verifies model metadata before forwarding prompts and keeps one generation request active at a time. Local requests skip paid reservations.
+
+## Classroom and saved progress
+
+Local accounts attach simulations to the signed-in user. Guest sessions retain their existing access until the user chooses to link one to an account. Class progress uses student enrollment and session ownership to scope professor access. It reads event metadata from all attempts and labels events on the active lineage. Students see activity milestones from their current timeline and markers for rewinds, while private notes are saved independently of branches.
+
 ## Interface
 
 The React app adapts the uploaded Stitch catalog and executive workspace. It uses the supplied dark palette, split catalog and case dossier, and boardroom alongside stacked case intelligence and decision panes. The case text, dossier, evidence, consequences, and case status come from the API. Local preferences and notes stay in the browser.

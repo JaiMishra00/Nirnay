@@ -27,7 +27,8 @@ export default function StakeholderCards({ stakeholders, recipientId, onRecipien
                   </span>
                 )}
                 <strong>{person.displayName}</strong>
-                <span style={{ fontWeight: "normal" }}>{person.role}</span>
+                <span className="stakeholder-role">{person.role}</span>
+                {person.archetype && <span className="stakeholder-archetype">{person.archetype}</span>}
               </button>
             </li>
           ))}

@@ -125,6 +125,26 @@ button.catalog-case:hover:not(:disabled) { color: var(--accent); background: tra
 .composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px 6px; margin-top: auto; }
 .composer label { grid-column: 1 / -1; font-weight: 500; color: var(--muted); }
 .composer textarea { width: 100%; }
+.composer-address { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--muted); }
+.composer-address button { padding: 2px 8px; color: var(--accent); }
+.mention-composer { position: relative; }
+.mention-options { position: absolute; z-index: 4; bottom: calc(100% - 24px); left: 0; width: min(19rem, 100%);
+  max-height: 13rem; margin: 0; padding: 4px; overflow: auto; list-style: none;
+  background: var(--inset); border: 1px solid var(--border); border-radius: 4px; }
+.mention-options li { display: flex; justify-content: space-between; gap: 5px; padding: 6px 8px; cursor: pointer; }
+.mention-options li[aria-selected="true"], .mention-options li:hover { background: var(--raised); color: var(--accent); }
+.mention-options small, .stakeholder-archetype, .activity-list time { color: var(--muted); }
+.stakeholder-role, .stakeholder-archetype { font-weight: 400; }
+.stakeholder-archetype { font-size: 0.85em; }
+.boardroom-pane > .pane-body, .boardroom-pane > .stakeholder-section { overflow: auto; }
+.panel-switches { flex-wrap: wrap; }
+.activity-list { padding-left: 1.5rem; }
+.activity-list li { padding: 4px 0; }
+.activity-list time { display: block; font-size: 0.85em; }
+.class-student { border-top: 1px solid var(--border); padding: 8px 0; }
+.class-student details { margin: 6px 0; }
+.account-panel { width: min(28rem, calc(100% - 24px)); margin: 12px auto; }
+.account-nav { color: var(--muted); }
 .settings { position: relative; }
 .settings summary { border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; background: var(--surface); }
 .settings-content { position: absolute; z-index: 3; right: 0; width: min(15rem, 75vw); margin-top: 4px; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }

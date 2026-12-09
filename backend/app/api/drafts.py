@@ -78,6 +78,7 @@ async def create(
         ]).encode()).hexdigest()
         return await run_in_threadpool(
             create_draft, request.app.state.database_path, source_version_id, inputs, str(request_id), digest,
+            request.state.draft_owner_id,
         )
     except ValidationError:
         raise _draft_error(ModelError(422, "invalid_professor_inputs", "Enter valid learning objectives.")) from None

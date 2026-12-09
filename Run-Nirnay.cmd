@@ -21,7 +21,6 @@ if errorlevel 1 (
     set "NIRNAY_UV=%CD%\.day1-tools\Scripts\uv.exe"
 )
 if not defined UV_CACHE_DIR set "UV_CACHE_DIR=%CD%\.uv-cache"
-set "DECISION_ROOM_MODEL_MODE=fake"
 
 cd frontend || goto failed
 echo Installing frontend dependencies...
@@ -56,6 +55,7 @@ exit /b 1
 import errno
 import http.client
 import json
+import msvcrt
 import socket
 import sys
 from pathlib import Path
@@ -80,12 +80,12 @@ def running_nirnay(port):
         if response.status != 200:
             return False
         spec = json.loads(response.read())
-        if spec.get("info", {}).get("title") != app.title or "/api/drafts" not in spec.get("paths", {}):
+        if spec.get("info", {}).get("title") != app.title or "/api/account" not in spec.get("paths", {}):
             return False
 
         connection.request("GET", "/api/model-status")
         response = connection.getresponse()
-        if response.status != 200 or json.loads(response.read()) != {"mode": "fake"}:
+        if response.status != 200 or json.loads(response.read()) != {"mode": app.state.settings.model_mode}:
             return False
 
         connection.request("GET", "/")
@@ -100,6 +100,13 @@ def running_nirnay(port):
 def main():
     preferred_port = app.state.settings.port
     next_port = preferred_port + 1 if preferred_port < 65535 else preferred_port - 1
+    original_database = app.state.database_path
+    alternate_database = original_database.parent / f"nirnay-port-{next_port}" / original_database.name
+    for port in (preferred_port, next_port):
+        if running_nirnay(port):
+            print(f"Nirnay is already running. Open http://{HOST}:{port}.", flush=True)
+            return 2
+
     for port in (preferred_port, next_port, 0):
         with socket.socket() as listener:
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -114,19 +121,26 @@ def main():
                 continue
 
             actual_port = listener.getsockname()[1]
-            server_app = app
-            database = app.state.database_path
+            original_lock = original_database.with_name(original_database.name + "-launcher")
+            database = original_database
+            if alternate_database.is_file() or (actual_port != preferred_port and not original_lock.is_file()):
+                database = alternate_database
             if actual_port != preferred_port:
-                print(f"Port {preferred_port} is unavailable. Using port {actual_port} and a separate demo database.", flush=True)
-                database = database.parent / f"nirnay-port-{actual_port}" / database.name
-                server_app = create_app(database_path=database)
+                print(f"Port {preferred_port} is unavailable. Using port {actual_port}.", flush=True)
 
             database.parent.mkdir(parents=True, exist_ok=True)
-            print("Curated case seeded." if seed_case(database) else "Curated case already seeded.", flush=True)
-            print(f"Open http://{HOST}:{actual_port}. Press Ctrl+C to stop the server.", flush=True)
-            server = uvicorn.Server(uvicorn.Config(server_app, host=HOST, port=actual_port))
-            server.run(sockets=[listener])
-            return 0 if server.started else 1
+            with database.with_name(database.name + "-launcher").open("a+b") as lock:
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                except OSError:
+                    print("This database is in use by another Nirnay launcher. Close that launcher before switching models.", flush=True)
+                    return 1
+                print("Curated case seeded." if seed_case(database) else "Curated case already seeded.", flush=True)
+                print(f"Open http://{HOST}:{actual_port}. Model mode: {app.state.settings.model_mode}. Press Ctrl+C to stop the server.", flush=True)
+                server_app = app if database == original_database else create_app(database_path=database)
+                server = uvicorn.Server(uvicorn.Config(server_app, host=HOST, port=actual_port))
+                server.run(sockets=[listener])
+                return 0 if server.started else 1
 
     print("Could not bind a local port for Nirnay.", file=sys.stderr)
     return 1

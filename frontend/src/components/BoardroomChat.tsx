@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { ChatMessage, ReleasedEvidence } from "../types/session";
+import type { ChatMessage, ModelMode, ReleasedEvidence } from "../types/session";
 import EvidenceViewer, { evidenceSourceLabel } from "./EvidenceViewer";
 
-export default function BoardroomChat({ messages, releasedEvidence, fakeMode, studentName, children }: {
+export default function BoardroomChat({ messages, releasedEvidence, modelMode, studentName, children }: {
   messages: ChatMessage[];
   releasedEvidence: ReleasedEvidence[];
-  fakeMode: boolean;
+  modelMode?: ModelMode;
   studentName: string;
   children: ReactNode;
 }) {
@@ -23,7 +23,12 @@ export default function BoardroomChat({ messages, releasedEvidence, fakeMode, st
     <section className="chat-section" aria-labelledby="chat-heading">
       <div className="chat-header">
         <h2 id="chat-heading">Boardroom</h2>
-        {fakeMode && <small className="muted">Fake model mode</small>}
+        {modelMode === "fake" && <small className="muted">Fake model mode</small>}
+        {modelMode === "ollama" && <small className="muted">Local model · Ollama</small>}
+        {modelMode === "openai" && <small className="muted">OpenAI model</small>}
+        {modelMode === "gemini" && <small className="muted">Gemini model</small>}
+        {modelMode === "anthropic" && <small className="muted">Claude model</small>}
+        {modelMode === "cline" && <small className="muted">Cline model</small>}
       </div>
       {messages.length === 0 ? (
         <p className="muted chat-timeline">No messages yet.</p>

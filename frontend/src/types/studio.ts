@@ -9,7 +9,7 @@ export interface DraftFact {
   availableFromRound: string; requiresUnlock: boolean;
 }
 export interface DraftStakeholder {
-  id: string; displayName: string; role: string; persona: string; evidenceIds: string[]; portrait?: string | null;
+  id: string; displayName: string; role: string; persona: string; archetype?: string | null; evidenceIds: string[]; portrait?: string | null;
 }
 export interface DraftOption {
   id: string; label: string; description: string;

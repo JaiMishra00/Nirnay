@@ -110,3 +110,43 @@ CREATE TABLE IF NOT EXISTS model_usage (
 CREATE INDEX IF NOT EXISTS branches_by_session ON branches(session_id);
 CREATE INDEX IF NOT EXISTS model_usage_by_command
     ON model_usage(scope_type, scope_id, request_id);
+
+CREATE TABLE IF NOT EXISTS classroom_accounts (
+    id TEXT PRIMARY KEY NOT NULL,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('student', 'professor')),
+    class_code TEXT UNIQUE,
+    professor_id TEXT REFERENCES classroom_accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS classroom_logins (
+    token_hash TEXT PRIMARY KEY NOT NULL,
+    account_id TEXT NOT NULL REFERENCES classroom_accounts(id),
+    expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS draft_owners (
+    draft_id TEXT PRIMARY KEY NOT NULL REFERENCES case_drafts(id),
+    account_id TEXT NOT NULL REFERENCES classroom_accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS session_owners (
+    session_id TEXT PRIMARY KEY NOT NULL REFERENCES sessions(id),
+    account_id TEXT NOT NULL REFERENCES classroom_accounts(id)
+);
+
+CREATE TABLE IF NOT EXISTS session_notes (
+    session_id TEXT PRIMARY KEY NOT NULL REFERENCES sessions(id),
+    text TEXT NOT NULL,
+    revision INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rewind_events (
+    branch_id TEXT PRIMARY KEY NOT NULL REFERENCES branches(id),
+    from_branch_id TEXT NOT NULL REFERENCES branches(id),
+    timestamp TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS session_owners_by_account ON session_owners(account_id);
+CREATE INDEX IF NOT EXISTS classroom_students ON classroom_accounts(professor_id);

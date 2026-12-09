@@ -17,7 +17,7 @@ def _cost(tokens: int, rate: int) -> int:
 class SQLiteSpendGuard:
     def __init__(self, database: Path, settings: Settings):
         if not all((settings.model_budget_microusd, settings.model_input_rate, settings.model_output_rate)):
-            raise RuntimeError("OpenAI mode requires an enforced spend guard and configured positive token rates.")
+            raise RuntimeError("Hosted model mode requires an enforced spend guard and configured positive token rates.")
         self.database = database
         self.settings = settings
         self.slots = BoundedSemaphore(3)

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listCases, type CaseCard } from "../api/cases";
 import { ApiError } from "../api/client";
-import { saveSessionAccess, startSession } from "../api/sessions";
+import { getModelStatus } from "../api/messages";
+import { startSession } from "../api/sessions";
 import { createDraft, generateDraft, getDraft, publishDraft, saveDraft } from "../api/studio";
 import CaseReview, { ProfessorEditor } from "../components/CaseReview";
 import type { Candidate, Draft, DraftCommand, ProfessorFields } from "../types/studio";
-import type { StudentView } from "../types/session";
+import type { ModelMode, StudentView } from "../types/session";
 
 type Operation = "generate" | "edit" | "publish";
 type Attempt = { operation: Operation; payload: DraftCommand };
@@ -30,8 +31,17 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
   const [retry, setRetry] = useState<Attempt>();
   const [editorVersion, setEditorVersion] = useState(0);
   const [ready, setReady] = useState(!new URLSearchParams(location.search).has("draft"));
+  const [modelMode, setModelMode] = useState<ModelMode>();
   const running = useRef(false);
   const intakeRequest = useRef<string>(undefined);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getModelStatus(controller.signal).then(({ mode }) => {
+      if (!controller.signal.aborted) setModelMode(mode);
+    }, () => {});
+    return () => controller.abort();
+  }, []);
 
   function applyDraft(value: Draft, reset = true) {
     setDraft(value);
@@ -135,7 +145,6 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
     setPending("Starting simulation…");
     try {
       const session = await startSession(publishedId);
-      saveSessionAccess(session);
       onStart(session.view);
     } catch (issue) {
       showError(issue);
@@ -206,7 +215,9 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
           <div className="panel-bar"><h2>Draft intake saved</h2></div>
           <div className="studio-body">
             {draft.sourceVersionId ? <p>This creates an editable copy of the published case.</p>
-              : <p>Generating sends extracted PDF text and professor inputs to the configured model provider. In fake mode, draft generation runs locally.</p>}
+              : <p>{modelMode === "ollama" ? "Generating sends extracted PDF text and professor inputs to Ollama on this machine."
+                : modelMode === "fake" ? "Draft generation runs locally using the fake model."
+                : "Generating sends extracted PDF text and professor inputs to the configured model provider."}</p>}
             <button className="primary-button" disabled={Boolean(pending)} onClick={() => void run("generate")}>
               {retry ? "Check generation status" : "Generate draft"}
             </button>

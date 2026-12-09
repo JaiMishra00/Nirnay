@@ -84,7 +84,8 @@ def test_session_creation_persists_pin_branch_state_and_hash(
     assert view["caseVersionId"] == CASE_VERSION_ID
     assert view["currentRound"]["id"] == "production-choice"
     assert len(view["stakeholders"]) == 4
-    assert all(set(stakeholder) == {"id", "displayName", "role"} for stakeholder in view["stakeholders"])
+    assert all(set(stakeholder) == {"id", "displayName", "role", "archetype"} for stakeholder in view["stakeholders"])
+    assert view["stakeholders"][0]["archetype"] == "Cautious CFO"
     assert {fact["id"] for fact in view["releasedEvidence"]} == {
         "production-baseline", "shift-pilot", "client-interviews",
     }

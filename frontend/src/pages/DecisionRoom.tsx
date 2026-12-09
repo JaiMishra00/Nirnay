@@ -6,11 +6,12 @@ import { getSession, readSessionAccess } from "../api/sessions";
 import ActionResults from "../components/ActionResults";
 import BoardroomChat from "../components/BoardroomChat";
 import CaseBrief from "../components/CaseBrief";
-import ChatComposer, { type ChatSubmitLabel } from "../components/ChatComposer";
+import ChatComposer, { MYSELF, type ChatSubmitLabel } from "../components/ChatComposer";
 import CompletionPanel from "../components/CompletionPanel";
 import DecisionForm from "../components/DecisionForm";
 import StakeholderCards from "../components/StakeholderCards";
-import type { SessionAccess, StudentView } from "../types/session";
+import SessionNotes, { useSessionNotes } from "../components/SessionNotes";
+import type { ModelMode, SessionAccess, StudentView } from "../types/session";
 
 function usePreference(key: string, fallback: string) {
   const [value, setValue] = useState(() => {
@@ -47,14 +48,14 @@ function useChat(view: StudentView, onViewChange: (view: StudentView) => void) {
   const [draft, setDraft] = useState("");
   const [issue, setIssue] = useState<ChatIssue>();
   const [pending, setPending] = useState(false);
-  const [fakeMode, setFakeMode] = useState(false);
+  const [modelMode, setModelMode] = useState<ModelMode>();
   const inFlight = useRef<AbortController>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     void getModelStatus(AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])).then(
       ({ mode }) => {
-        if (!controller.signal.aborted) setFakeMode(mode === "fake");
+        if (!controller.signal.aborted) setModelMode(mode);
       },
       () => {},
     );
@@ -133,7 +134,8 @@ function useChat(view: StudentView, onViewChange: (view: StudentView) => void) {
     }
   }
 
-  return { recipientId, setRecipientId, draft, setDraft, pending, fakeMode, submit, submitLabel, error: issue?.message };
+  return { recipientId, setRecipientId, draft, setDraft, pending, modelMode, submit, submitLabel, error: issue?.message,
+    clear() { setRecipientId(null); setDraft(""); setIssue(undefined); } };
 }
 
 function Room({ view, focusHeading, onViewChange }: {
@@ -144,11 +146,23 @@ function Room({ view, focusHeading, onViewChange }: {
   const heading = useRef<HTMLHeadingElement>(null);
   const chat = useChat(view, onViewChange);
   const [showResults, setShowResults] = useState(false);
-  const [boardroomTab, setBoardroomTab] = useState<"chat" | "people" | "notes">("chat");
+  const [boardroomTab, setBoardroomTab] = useState<"chat" | "people" | "notes" | "activity">("chat");
   const [rewindOpen, setRewindOpen] = useState(false);
   const textSize = usePreference("decision-room.text-size", "standard");
   const displayName = usePreference(`decision-room.display-name.${view.sessionId}`, "");
-  const notes = usePreference(`decision-room.notes.${view.sessionId}`, "");
+  const notes = useSessionNotes(view.sessionId);
+  const isNote = chat.recipientId === MYSELF;
+
+  async function submitComposer() {
+    if (!isNote) {
+      await chat.submit();
+    } else if (chat.draft.trim() && await notes.append(chat.draft.trim())) {
+      chat.clear();
+      setBoardroomTab("notes");
+    } else if (!notes.pending) {
+      setBoardroomTab("notes");
+    }
+  }
 
   useEffect(() => {
     if (focusHeading) heading.current?.focus();
@@ -182,27 +196,32 @@ function Room({ view, focusHeading, onViewChange }: {
               <button type="button" aria-pressed={boardroomTab === "chat"} onClick={() => setBoardroomTab("chat")}>Boardroom</button>
               <button type="button" aria-pressed={boardroomTab === "people"} onClick={() => setBoardroomTab("people")}>Stakeholders</button>
               <button type="button" aria-pressed={boardroomTab === "notes"} onClick={() => setBoardroomTab("notes")}>My notes</button>
+              <button type="button" aria-pressed={boardroomTab === "activity"} onClick={() => setBoardroomTab("activity")}>Activity log</button>
             </div>
           </div>
-          {boardroomTab === "notes" ? <div className="pane-body">
-            <label className="form-field"><span>Notes for this session</span>
-              <textarea rows={8} value={notes.value} maxLength={12000}
-                onChange={(event) => notes.update(event.target.value)} />
-            </label>
-            <p className="muted" role="status">{notes.saveFailed ? "Browser storage is unavailable." : "Saved in this browser."}</p>
-          </div> : <>
-            <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
+          {boardroomTab === "notes" && <SessionNotes notes={notes} />}
+          {boardroomTab === "activity" && <section className="pane-body" aria-label="Simulation activity">
+            <h2>Activity log</h2>
+            <p className="muted">Questions, decisions, and rewinds in this simulation.</p>
+            {view.activity?.length ? <ol className="activity-list">{view.activity.map((event, index) =>
+              <li key={`${event.timestamp}:${index}`}>
+                <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time>
+                <span>{event.roundTitle} · {event.action}</span>
+              </li>)}</ol> : <p className="muted">No activity yet.</p>}
+            <button disabled={chat.pending || view.checkpoints.length === 0} onClick={() => setRewindOpen(true)}>Rewind</button>
+          </section>}
+          {boardroomTab === "people" && <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
               onRecipientChange={(id) => { chat.setRecipientId(id); setBoardroomTab("chat"); }} />
-            {boardroomTab === "chat" && (
-              <BoardroomChat studentName={displayName.value.trim()} messages={view.chat}
-                releasedEvidence={view.releasedEvidence} fakeMode={chat.fakeMode}>
+          }
+          {boardroomTab === "chat" && (
+              <BoardroomChat key={view.activeBranchId} studentName={displayName.value.trim()} messages={view.chat}
+                releasedEvidence={view.releasedEvidence} modelMode={chat.modelMode}>
                 <ChatComposer stakeholders={view.stakeholders} recipientId={chat.recipientId}
                   onRecipientChange={chat.setRecipientId} draft={chat.draft} onDraftChange={chat.setDraft}
-                  onSubmit={() => void chat.submit()} submitLabel={chat.submitLabel} pending={chat.pending}
-                  completed={view.status === "completed"} error={chat.error} />
+                  onSubmit={() => void submitComposer()} submitLabel={isNote ? "Save note" : chat.submitLabel}
+                  pending={chat.pending || notes.pending} completed={view.status === "completed"} error={isNote ? notes.error : chat.error} />
               </BoardroomChat>
-            )}
-          </>}
+          )}
         </div>
         <div className="case-workspace">
           <CaseBrief brief={view.brief} publicDilemma={view.publicDilemma}
@@ -242,12 +261,14 @@ function Room({ view, focusHeading, onViewChange }: {
           </div>
         </details>
         <div className="button-row room-actions">
+          <span className="muted">Progress saved automatically</span>
           <button disabled={chat.pending || view.checkpoints.length === 0}
             onClick={() => setRewindOpen(true)}>Rewind</button>
         </div>
       </footer>
       {rewindOpen && <RewindDialog view={view} onViewChange={(updated) => {
         onViewChange(updated);
+        chat.clear();
         setShowResults(false);
       }} onClose={() => setRewindOpen(false)} />}
     </main>

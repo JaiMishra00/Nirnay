@@ -37,6 +37,7 @@ def fake_studio_model(draft: CaseDraft, attempt: ModelAttempt) -> CaseVersion:
         "stakeholders": [{
             "id": "advisor", "displayName": "Case advisor", "role": "Strategy",
             "persona": "Ask for evidence and explain decision trade-offs.",
+            "archetype": "Evidence-focused adviser",
             "evidenceIds": [fact["id"] for fact in facts],
         }],
         "defaultStakeholderId": "advisor",

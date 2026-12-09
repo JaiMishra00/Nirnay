@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { checkApiHealth } from "./api/client";
-import { readSessionAccess } from "./api/sessions";
+import { getAccount, signOut, type Account } from "./api/accounts";
+import { readSessionAccess, roomUrl } from "./api/sessions";
+import AccountPanel from "./components/AccountPanel";
 import CaseStudio from "./pages/CaseStudio";
 import CaseLibrary from "./pages/CaseLibrary";
 import DecisionRoom from "./pages/DecisionRoom";
+import Classroom from "./pages/Classroom";
 import type { StudentView } from "./types/session";
 
 const healthLabels = {
@@ -16,8 +19,21 @@ export default function App() {
   const [health, setHealth] = useState<keyof typeof healthLabels>("checking");
   const [path, setPath] = useState(window.location.pathname);
   const [initialView, setInitialView] = useState<StudentView | null>(null);
+  const [account, setAccount] = useState<Account | null>();
+  const [showAccount, setShowAccount] = useState(false);
+  const [accountError, setAccountError] = useState("");
   const isStudio = path === "/studio";
   const isRoom = path === "/room";
+  const isClassroom = path === "/classroom";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getAccount(controller.signal).then(
+      (profile) => { if (!controller.signal.aborted) setAccount(profile); },
+      () => { if (!controller.signal.aborted) setAccount(null); },
+    );
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     function updatePath() {
@@ -29,9 +45,18 @@ export default function App() {
   }, []);
 
   function openRoom(view: StudentView) {
-    window.history.pushState(null, "", "/room");
+    window.history.pushState(null, "", roomUrl(view.sessionId));
     setInitialView(view);
     setPath("/room");
+  }
+
+  async function logOut() {
+    try {
+      await signOut();
+      window.location.assign("/");
+    } catch {
+      setAccountError("Could not sign out. Try again.");
+    }
   }
 
   useEffect(() => {
@@ -74,23 +99,36 @@ export default function App() {
             Nirnay
           </a>
           <nav className="site-nav" aria-label="Main navigation">
-            <a href="/" aria-current={!isStudio && !isRoom ? "page" : undefined}>
+            <a href="/" aria-current={!isStudio && !isRoom && !isClassroom ? "page" : undefined}>
               Case Library
             </a>
-            <a href="/studio" aria-current={isStudio ? "page" : undefined}>
-              Case Studio
-            </a>
-            {!isRoom && readSessionAccess() && <a href="/room">Resume session</a>}
+            {account?.role === "professor" && <>
+              <a href="/studio" aria-current={isStudio ? "page" : undefined}>Case Studio</a>
+              <a href="/classroom" aria-current={isClassroom ? "page" : undefined}>My class</a>
+            </>}
+            {!account && !isRoom && readSessionAccess() && <a href="/room">Resume guest session</a>}
           </nav>
+          {account ? <div className="button-row account-nav"><span>{account.username} · {account.role}</span>
+            <button onClick={() => void logOut()}>Sign out</button></div> : account === null &&
+            <button onClick={() => setShowAccount(!showAccount)} aria-expanded={showAccount}>Sign in</button>}
           <span className="health-status" data-state={health} role="status">{healthLabels[health]}</span>
         </div>
       </header>
-      {isStudio ? (
-        <CaseStudio onStart={openRoom} />
+      {accountError && <p className="page" role="alert">{accountError}</p>}
+      {showAccount && account === null && <AccountPanel onSignIn={(profile) => {
+        setAccount(profile);
+        setShowAccount(false);
+      }} />}
+      {account === undefined ? <main className="page"><p role="status">Checking account…</p></main> : isStudio ? (
+        account?.role === "professor" ? <CaseStudio onStart={openRoom} /> :
+          <main className="page"><h1>Case Studio</h1><p>Sign in as a professor to author and publish cases.</p></main>
+      ) : isClassroom ? (
+        account?.role === "professor" ? <Classroom account={account} /> :
+          <main className="page"><h1>Class progress</h1><p>Sign in as a professor to see your class.</p></main>
       ) : isRoom ? (
         <DecisionRoom initialView={initialView} />
       ) : (
-        <CaseLibrary onStart={openRoom} />
+        <CaseLibrary key={account?.id ?? "guest"} account={account} onStart={openRoom} />
       )}
     </>
   );

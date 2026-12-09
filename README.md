@@ -4,7 +4,7 @@ Nirnay is a local management-case simulator. Students consult stakeholders, insp
 
 ## Start the keyless demo
 
-Install Python 3.13, uv, and Node.js 22.12 or later. From the repository root in PowerShell, macOS, or Linux:
+Install Python 3.13, uv, and Node.js 22.12 or later. On Windows, double-click `Run-Nirnay.cmd` and open the loopback URL it prints. For manual startup from the repository root in PowerShell, macOS, or Linux:
 
 ```sh
 cd frontend
@@ -22,15 +22,42 @@ For frontend development, keep the API running on port 8000 and run `npm run dev
 
 ## Try the two workflows
 
-- **Student.** Start *The price of growth*. Ask Finance and Operations about the second shift. Open a cited exhibit, make a decision with a rationale, and review the consequences. Try a free-text strategy and confirm its suggested published option. After both rounds, download the Markdown transcript. Rewind to round one or two to play a different path.
-- **Professor.** Open Case Studio and choose a curated copy or upload a cleared text-based PDF. Supply a decision dilemma and at least one learning objective. Save intake, generate a reviewable draft, edit the facts, personas, choices, or rules, then save and approve. The case appears in the Case Library. Reopen the draft URL after restarting the server to continue review.
+- **Student.** Create a student account and enter your professor’s class code if you have one. Start *The price of growth*. Type `@` to choose Finance, Operations, another stakeholder, or Myself. A message to Myself is saved in private notes. Open a cited exhibit, make a decision with a rationale, and review the consequences. Resume the same simulation from the Case Library. If you played as a guest, sign in and select **Save to my account** on the saved simulation in the same browser and origin. Open **Activity log** to see progress or rewind. The transcript follows the current timeline.
+- **Professor.** Create a professor account on the trusted local machine. Share the code shown under **My class**. The dashboard shows each enrolled student's completion, decision counts, and attempts, including rewinds. Use Case Studio to prepare and publish a curated copy or a text PDF case. Reopen the draft URL after restarting the server to continue review.
 - **Three learners.** Open the same loopback URL in three independent browser profiles. Start the curated case separately in each profile. Use actual profiles or distinct browsers, since tabs in one profile share browser storage.
 
 ## Configuration
 
 Copy `.env.example` to `.env` only when overriding defaults. The default database is `backend/decision_room.sqlite`. Studio uses a separate SQLite checkpoint database next to it. For a custom data directory, set `DECISION_ROOM_DATA_DIRECTORY` to a writable path and seed the `decision_room.sqlite` file there.
 
-Paid configuration requires a server-side model name, API key, hard ceiling in microdollars, and input/output rates in microdollars per million tokens. Set the provider input ceiling to at least the selected model’s documented maximum accepted input size. The server reserves the cost of the full configured input ceiling and the maximum output tokens before each call. Set the rates to cover full, uncached provider charges for that model. Credentials and local data belong in ignored files. Use fake mode for routine verification and demos.
+The Windows launcher reuses its database on restart. If it previously created a separate database under `nirnay-port-<port>`, it keeps using that database when the standard port becomes available. Guest save links are stored per browser origin. Account-owned simulations can be resumed after signing in from another browser profile on the same machine.
+
+### Run with Ollama
+
+Start Ollama on `127.0.0.1:11434` and pull a local model, for example `ollama pull gemma4:e4b-it-qat`. In the repo's `.env`, set:
+
+```dotenv
+DECISION_ROOM_MODEL_MODE=ollama
+DECISION_ROOM_OLLAMA_MODEL=gemma4:e4b-it-qat
+DECISION_ROOM_MODEL_TIMEOUT_SECONDS=90
+```
+
+Restart Nirnay. Ollama mode uses the local API for chat, strategy interpretation, narration, and PDF drafting. It rejects remote model tags and aliases reported by Ollama. For local-only operation at the Ollama server level, set `OLLAMA_NO_CLOUD=1` before starting Ollama. The chat and drafting context sizes are configurable in `.env.example`. Keep both servers on loopback.
+
+### Run with a hosted API key
+
+In `.env`, set `DECISION_ROOM_MODEL_MODE` and fill in the matching API key:
+
+| Provider | Mode | Key setting |
+| --- | --- | --- |
+| OpenAI | `openai` | `DECISION_ROOM_OPENAI_API_KEY` |
+| Google Gemini | `gemini` | `DECISION_ROOM_GEMINI_API_KEY` |
+| Anthropic Claude | `anthropic` | `DECISION_ROOM_ANTHROPIC_API_KEY` |
+| Cline gateway | `cline` | `DECISION_ROOM_CLINE_API_KEY` |
+
+Set a positive `DECISION_ROOM_MODEL_BUDGET_MICROUSD` and restart Nirnay. The template shows a model and separate rates for each hosted provider. When changing a model, update that provider’s input ceiling and rates to cover its full context and uncached charges. The server reserves the cost of that ceiling and the maximum output tokens before each call. Keep keys in the ignored `.env`. Use fake mode for routine verification.
+
+Cline uses model IDs with a provider prefix, such as `openai/gpt-5.4-mini`. Nirnay verified that this route honors the request's output limit. For other Cline model IDs, Nirnay reserves against the full configured output ceiling. Update both Cline ceilings and the rates when changing its model. [Cline API model IDs](https://github.com/cline/cline/blob/main/docs/api/models.mdx)
 
 ## Run checks
 

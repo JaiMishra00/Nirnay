@@ -40,6 +40,7 @@ class Stakeholder(Record):
     display_name: Text
     role: Text
     persona: Text
+    archetype: Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"\S")] | None = None
     evidence_ids: list[Id]
     portrait: Text | None = None
 

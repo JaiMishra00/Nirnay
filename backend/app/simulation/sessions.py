@@ -32,10 +32,11 @@ class SessionContext:
     checkpoints: tuple[RoundCheckpoint, ...]
     chat_events: tuple[ChatEvent, ...] = ()
     decision_events: tuple[DecisionCommittedEvent, ...] = ()
+    rewinds: tuple[tuple[str, str], ...] = ()
 
 
 def create_session(
-    connection: sqlite3.Connection, case_version_id: str
+    connection: sqlite3.Connection, case_version_id: str, owner_id: str | None = None,
 ) -> tuple[SessionContext, str]:
     case = get_case_version(connection, case_version_id)
     if case is None:
@@ -75,23 +76,26 @@ def create_session(
             (branch.id, session.id, branch.state.model_dump_json(by_alias=True)),
         )
         insert_round_checkpoint(connection, checkpoint)
+        if owner_id is not None:
+            connection.execute("INSERT INTO session_owners (session_id, account_id) VALUES (?, ?)",
+                               (session.id, owner_id))
 
     return SessionContext(session, branch, case, (checkpoint,)), access_secret
 
 
 def load_authorized_session(
-    connection: sqlite3.Connection, session_id: str, access_secret: str
+    connection: sqlite3.Connection, session_id: str, access_secret: str = "", owner_id: str | None = None,
 ) -> SessionContext:
     # Read the revision and its timeline from the same database snapshot.
     with connection:
         connection.execute("BEGIN")
-        context = _read_authorized_session(connection, session_id, access_secret)
+        context = _read_authorized_session(connection, session_id, access_secret, owner_id)
     if not _needs_opening_checkpoint(context):
         return context
 
     # Sessions created before checkpoints were added can still be in their opening state.
     with write_transaction(connection):
-        context = _read_authorized_session(connection, session_id, access_secret)
+        context = _read_authorized_session(connection, session_id, access_secret, owner_id)
         if not _needs_opening_checkpoint(context):
             return context
         checkpoint = capture_round_checkpoint(context.branch, context.case.id, event_cursor=0)
@@ -100,19 +104,26 @@ def load_authorized_session(
 
 
 def _read_authorized_session(
-    connection: sqlite3.Connection, session_id: str, access_secret: str
+    connection: sqlite3.Connection, session_id: str, access_secret: str, owner_id: str | None,
 ) -> SessionContext:
     row = connection.execute(
         """
         SELECT s.id, s.secret_hash, s.case_version_id, s.active_branch_id, s.revision,
-               b.parent_checkpoint_id, b.state_json
+               b.parent_checkpoint_id, b.state_json, o.account_id
         FROM sessions AS s
         JOIN branches AS b ON b.id = s.active_branch_id AND b.session_id = s.id
+        LEFT JOIN session_owners AS o ON o.session_id = s.id
         WHERE s.id = ?
         """,
         (session_id,),
     ).fetchone()
-    if row is None or not compare_digest(row["secret_hash"], _hash_secret(access_secret)):
+    if row is None:
+        raise InvalidSessionAccess
+    if row["account_id"] is not None:
+        authorized = row["account_id"] == owner_id
+    else:
+        authorized = compare_digest(row["secret_hash"], _hash_secret(access_secret))
+    if not authorized:
         raise InvalidSessionAccess
 
     session = Session(
@@ -132,7 +143,13 @@ def _read_authorized_session(
     if case is None:
         raise RuntimeError("Session references a missing published case version")
     checkpoints, chat, decisions = read_lineage(connection, branch, case.id)
-    return SessionContext(session, branch, case, checkpoints, chat, decisions)
+    rewinds = connection.execute(
+        """SELECT r.timestamp, c.round_id FROM rewind_events AS r JOIN branches AS b ON b.id = r.branch_id
+           JOIN round_checkpoints AS c ON c.id = b.parent_checkpoint_id WHERE b.session_id = ? ORDER BY r.timestamp""",
+        (session.id,),
+    )
+    return SessionContext(session, branch, case, checkpoints, chat, decisions,
+                          tuple((item["timestamp"], item["round_id"]) for item in rewinds))
 
 
 def _opening_state(case: CaseVersion) -> BranchState:
