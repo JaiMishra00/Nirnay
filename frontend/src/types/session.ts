@@ -30,6 +30,24 @@ export interface ChatMessage {
   citations: ChatCitation[];
 }
 
+export interface DecisionOption {
+  id: string;
+  label: string;
+  description: string;
+}
+
+type StateValue = string | number | boolean;
+
+export interface ActionResult {
+  id: string;
+  optionId: string;
+  optionLabel: string;
+  roundId: string;
+  explanation: string;
+  effects: string[];
+  variableChanges: { variable: string; before: StateValue; after: StateValue }[];
+}
+
 export interface StudentView {
   sessionId: string;
   caseVersionId: string;
@@ -38,11 +56,11 @@ export interface StudentView {
   title: string;
   brief: string;
   publicDilemma: string;
-  currentRound: { id: string; title: string; brief: string };
+  currentRound: { id: string; title: string; brief: string; options: DecisionOption[] };
   stakeholders: Stakeholder[];
   releasedEvidence: ReleasedEvidence[];
   chat: ChatMessage[];
-  results: { id: string; optionLabel: string; explanation: string; effects: string[] }[];
+  results: ActionResult[];
   checkpoints: { id: string; roundId: string }[];
   status: "active" | "completed";
 }

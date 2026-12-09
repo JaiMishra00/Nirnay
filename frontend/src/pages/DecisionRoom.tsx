@@ -6,6 +6,8 @@ import ActionResults from "../components/ActionResults";
 import BoardroomChat from "../components/BoardroomChat";
 import CaseBrief from "../components/CaseBrief";
 import ChatComposer, { type ChatSubmitLabel } from "../components/ChatComposer";
+import CompletionPanel from "../components/CompletionPanel";
+import DecisionDialog from "../components/DecisionDialog";
 import StakeholderCards from "../components/StakeholderCards";
 import type { SessionAccess, StudentView } from "../types/session";
 
@@ -140,6 +142,7 @@ function Room({ view, focusHeading, onViewChange }: {
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const chat = useChat(view, onViewChange);
+  const [decisionOpen, setDecisionOpen] = useState(false);
   const textSize = usePreference("decision-room.text-size", "standard");
   const displayName = usePreference(`decision-room.display-name.${view.sessionId}`, "");
 
@@ -151,7 +154,9 @@ function Room({ view, focusHeading, onViewChange }: {
     <main className={`room-layout${textSize.value === "large" ? " room-large-text" : ""}`}>
       <header className="room-heading">
         <div>
-          <p className="round-label">{view.status === "completed" ? "Case complete" : view.currentRound.title}</p>
+          <p className="round-label" role="status">
+            {view.status === "completed" ? "Case complete" : view.currentRound.title}
+          </p>
           <h1 ref={heading} tabIndex={-1}>{view.title}</h1>
         </div>
         <details className="settings">
@@ -168,7 +173,7 @@ function Room({ view, focusHeading, onViewChange }: {
       </header>
       <div className="room-columns">
         <CaseBrief brief={view.brief} publicDilemma={view.publicDilemma}
-          currentRound={view.currentRound} releasedEvidence={view.releasedEvidence} />
+          currentRound={view.currentRound} releasedEvidence={view.releasedEvidence} status={view.status} />
         <div className="room-pane boardroom-pane">
           <StakeholderCards stakeholders={view.stakeholders} recipientId={chat.recipientId}
             onRecipientChange={chat.setRecipientId} />
@@ -179,7 +184,9 @@ function Room({ view, focusHeading, onViewChange }: {
               completed={view.status === "completed"} error={chat.error} />
           </BoardroomChat>
         </div>
-        <ActionResults results={view.results} />
+        <ActionResults results={view.results}>
+          {view.status === "completed" && <CompletionPanel sessionId={view.sessionId} />}
+        </ActionResults>
       </div>
       <footer className="room-footer">
         <details className="settings">
@@ -192,11 +199,14 @@ function Room({ view, focusHeading, onViewChange }: {
           </div>
         </details>
         <div className="button-row room-actions">
-          <span className="muted">Decisions and rewind are coming in later milestones.</span>
           <button disabled>Rewind</button>
-          <button className="primary-button" disabled>Make decision</button>
+          {view.status === "active" && (
+            <button className="primary-button" disabled={chat.pending || !view.currentRound.options.length}
+              onClick={() => setDecisionOpen(true)}>Make decision</button>
+          )}
         </div>
       </footer>
+      {decisionOpen && <DecisionDialog view={view} onViewChange={onViewChange} onClose={() => setDecisionOpen(false)} />}
     </main>
   );
 }

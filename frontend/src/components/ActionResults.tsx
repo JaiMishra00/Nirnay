@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import type { StudentView } from "../types/session";
 
-export default function ActionResults({ results }: { results: StudentView["results"] }) {
+export default function ActionResults({ results, children }: { results: StudentView["results"]; children?: ReactNode }) {
   return (
     <section className="room-pane results-pane" aria-labelledby="results-heading">
       <h2 id="results-heading">Action results</h2>
@@ -10,13 +11,14 @@ export default function ActionResults({ results }: { results: StudentView["resul
             <li key={result.id}>
               <h3>{result.optionLabel}</h3>
               <p>{result.explanation}</p>
-              {result.effects.length > 0 && <ul>{result.effects.map((effect, index) => (
-                <li key={index}>{effect}</li>
-              ))}</ul>}
+              {result.effects.length > 0 && (
+                <ul>{result.effects.map((effect, index) => <li key={index}>{effect}</li>)}</ul>
+              )}
             </li>
           ))}
         </ol>
       )}
+      {children}
     </section>
   );
 }
