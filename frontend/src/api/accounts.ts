@@ -12,6 +12,7 @@ export interface SavedSimulation {
   rounds: number;
 }
 export interface ClassSimulation extends SavedSimulation {
+  assignmentId?: string | null;
   rewinds: number;
   activity: { timestamp: string; roundTitle: string; action: string; active: boolean; option?: string | null }[];
 }
@@ -31,3 +32,24 @@ export function authenticate(username: string, password: string, role: Role, reg
     body: JSON.stringify({ username, password, role, ...registration }),
   });
 }
+
+export interface ClassAssignment {
+  id: string;
+  caseVersionId: string;
+  title: string;
+  sessionId?: string;
+  status?: "active" | "completed";
+  enrolled?: number;
+  started?: number;
+  completed?: number;
+}
+
+export const getAssignments = (signal: AbortSignal) =>
+  requestJson<ClassAssignment[]>("/account/assignments", { signal, cache: "no-store" });
+
+export const assignCase = (caseVersionId: string) =>
+  requestJson<ClassAssignment>("/account/assignments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ caseVersionId }),
+  });

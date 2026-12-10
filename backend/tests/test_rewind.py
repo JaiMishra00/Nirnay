@@ -67,6 +67,9 @@ def test_rewind_uses_checkpoint_lineage_across_branches_and_transcript(tmp_path)
         assert view["releasedEvidence"] == release
         assert [result["optionId"] for result in view["results"]] == ["add-second-shift"]
         assert len(view["chat"]) == 2
+        questions = [event for event in view["activity"] if event["action"] == "Question sent"]
+        assert [event["active"] for event in questions] == [True, False]
+        assert sum(event["action"] == "Round opened" and event["active"] for event in view["activity"]) == 1
         assert (len(model.calls), narrator.call_count) == calls
 
         view = decide("reserve-new-client-slots", "Alternate market choice")
@@ -77,6 +80,8 @@ def test_rewind_uses_checkpoint_lineage_across_branches_and_transcript(tmp_path)
 
         view = rewind(first_opening)
         assert view["results"] == view["chat"] == []
+        assert sum(event["action"] == "Rewound to round opening" for event in view["activity"]) == 2
+        assert all(not event["active"] for event in view["activity"] if event["action"] == "Question sent")
         assert [item["id"] for item in view["checkpoints"]] == [first_opening]
         assert submit("rewind", checkpointId=second_opening).status_code == 422
         view = decide("keep-single-shift", "Reconsider production")

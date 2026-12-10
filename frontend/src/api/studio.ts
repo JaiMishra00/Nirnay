@@ -2,6 +2,9 @@ import { requestJson } from "./client";
 import type { CasePreview } from "./cases";
 import type { Candidate, Draft, DraftCommand, ProfessorFields } from "../types/studio";
 
+export const getStakeholderTemplates = (signal: AbortSignal) =>
+  requestJson<Record<string, string>>("/drafts/stakeholder-templates", { signal, cache: "no-store" });
+
 const draftPath = (id: string) => `/drafts/${encodeURIComponent(id)}` as const;
 
 export function createDraft(form: FormData) {

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
 from app.models.provider import SpendGuard
-from app.models.schemas import ModelAttempt, ModelError, ModelReply, ReplyInput, invalid_reply
+from app.models.schemas import InvalidDraftResponse, ModelAttempt, ModelError, ModelReply, ReplyInput, invalid_reply
 
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -85,7 +85,15 @@ class HostedModel:
             raise ModelError(503, "provider_timeout", f"{self.provider} did not respond before the timeout.") from None
         except httpx.HTTPError:
             raise ModelError(503, "provider_unavailable", f"Could not reach the {self.provider} API.") from None
-        except (ValidationError, ValueError, TypeError, AttributeError, KeyError, IndexError):
+        except ValidationError as error:
+            if drafting:
+                issues = [f"{'.'.join(map(str, item['loc'])) or 'JSON object'}: {item['type']}"
+                          for item in error.errors(include_input=False, include_context=False, include_url=False)[:8]]
+                raise InvalidDraftResponse(issues) from None
+            raise invalid_reply() from None
+        except (ValueError, TypeError, AttributeError, KeyError, IndexError):
+            if drafting:
+                raise InvalidDraftResponse(["Return one complete JSON object."]) from None
             raise invalid_reply() from None
 
     def _gemini_payload(self, system, user_text, schema, schema_text, max_output, drafting):

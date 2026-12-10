@@ -79,6 +79,7 @@ class ActivityEntry(Record):
     timestamp: str
     round_title: str
     action: str
+    active: bool = True
 
 
 CURATED_ARCHETYPES = {
@@ -154,18 +155,22 @@ def student_view(context: SessionContext) -> StudentView:
     round_titles = {round_.id: round_.title for round_ in case.rounds}
     option_labels = {(round_.id, option.id): option.label for round_ in case.rounds for option in round_.options}
     names = {person.id: person.display_name for person in case.stakeholders}
-    activity = [ActivityEntry(timestamp=event.timestamp, round_title=round_titles[event.round_id],
-                              action="Question sent" if isinstance(event, StudentMessageEvent)
-                              else f"{names[event.payload.stakeholder_id]} replied") for event in context.chat_events]
-    activity.extend(ActivityEntry(timestamp=event.timestamp, round_title=round_titles[event.round_id],
-                                  action=f"Decision committed · {option_labels[(event.round_id, event.payload.option_id)]}")
-                    for event in context.decision_events)
-    decisions_by_cursor = {(event.branch_id, event.sequence): event for event in context.decision_events}
-    for checkpoint in context.checkpoints:
-        decision = decisions_by_cursor.get((checkpoint.branch_id, checkpoint.event_cursor - 1))
-        if decision:
-            activity.append(ActivityEntry(timestamp=decision.timestamp, round_title=round_titles[checkpoint.round_id],
-                                          action="Round opened"))
+    active_ids = {event.id for event in (*context.chat_events, *context.decision_events)}
+    active_openings = {(checkpoint.branch_id, checkpoint.event_cursor) for checkpoint in context.checkpoints}
+    activity = []
+    for event in context.activity_events:
+        event_type = event["type"]
+        key = (event["round_id"], event["option_id"])
+        actions = {
+            "student_message": "Question sent",
+            "stakeholder_reply": f"{names.get(event['stakeholder_id'], 'Stakeholder')} replied",
+            "decision_committed": f"Decision committed · {option_labels.get(key, 'Option selected')}",
+            "round_opened": "Round opened",
+        }
+        activity.append(ActivityEntry(
+            timestamp=event["timestamp"], round_title=round_titles[event["round_id"]], action=actions[event_type],
+            active=event["id"] in active_ids or (event["branch_id"], event["sequence"]) in active_openings,
+        ))
     activity.extend(ActivityEntry(timestamp=timestamp, round_title=round_titles[round_id], action="Rewound to round opening")
                     for timestamp, round_id in context.rewinds)
     return StudentView(
@@ -185,7 +190,8 @@ def student_view(context: SessionContext) -> StudentView:
                 id=stakeholder.id,
                 display_name=stakeholder.display_name,
                 role=stakeholder.role,
-                archetype=stakeholder.archetype or (CURATED_ARCHETYPES.get(stakeholder.id) if case.case_id == "price-of-growth" else None),
+                archetype=(" / ".join(stakeholder.templates) if stakeholder.templates else stakeholder.archetype)
+                or (CURATED_ARCHETYPES.get(stakeholder.id) if case.case_id == "price-of-growth" else None),
                 portrait=stakeholder.portrait,
             )
             for stakeholder in case.stakeholders

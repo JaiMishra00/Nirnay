@@ -65,7 +65,7 @@ export interface StudentView {
   chat: ChatMessage[];
   results: ActionResult[];
   checkpoints: { id: string; roundId: string; roundTitle?: string }[];
-  activity?: { timestamp: string; roundTitle: string; action: string }[];
+  activity?: { timestamp: string; roundTitle: string; action: string; active?: boolean }[];
   status: "active" | "completed";
 }
 
@@ -75,6 +75,5 @@ export interface SessionAccess {
 }
 
 export interface StartedSession extends SessionAccess {
-  accessSecret: string;
   view: StudentView;
 }

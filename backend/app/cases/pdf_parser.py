@@ -5,7 +5,7 @@ from app.models.schemas import ModelError
 
 MAX_PDF_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 20
-MAX_PDF_CHARACTERS = 30_000
+MAX_PDF_CHARACTERS = 60_000
 
 
 def extract_pdf_pages(content: bytes) -> dict[int, str]:
@@ -26,7 +26,9 @@ def extract_pdf_pages(content: bytes) -> dict[int, str]:
                 text = page.get_text().strip()
                 total += len(text)
                 if total > MAX_PDF_CHARACTERS:
-                    raise ModelError(422, "pdf_too_much_text", "Choose a PDF with up to 30,000 extracted characters.")
+                    raise ModelError(
+                        422, "pdf_too_much_text", f"Choose a PDF with up to {MAX_PDF_CHARACTERS:,} extracted characters."
+                    )
                 if text:
                     pages[page.number + 1] = text
     except (RuntimeError, ValueError, AttributeError):

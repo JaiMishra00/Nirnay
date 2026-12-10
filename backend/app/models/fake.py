@@ -1,7 +1,7 @@
 import json
 from collections.abc import Callable
 
-from app.models.schemas import ModelAttempt, ModelReply, ReplyInput
+from app.models.schemas import EvidenceQuote, ModelAttempt, ModelReply, ReplyInput
 
 
 ROLE_RECOMMENDATIONS = {
@@ -36,11 +36,10 @@ class FakeReplyModel:
         recommendation = ROLE_RECOMMENDATIONS.get(role_key)
         if "second shift" in evidence_text.casefold():
             recommendation = SECOND_SHIFT_RECOMMENDATIONS.get(role_key, recommendation)
-        reply = f"From the {role} perspective, I'd start with this exhibit: {evidence_text[:900]}"
-        if recommendation:
-            reply = f"{reply}\n\n{recommendation}"
+        reply = recommendation or f"From the {role} perspective, I'd start with this exhibit."
         return ModelReply(
             status="grounded",
             reply=reply,
             fact_ids=[fact["id"]],
+            evidence_quotes=[EvidenceQuote(fact_id=fact["id"], quote=evidence_text[:900])],
         )

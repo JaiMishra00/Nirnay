@@ -59,7 +59,8 @@ def test_openai_adapter_uses_one_guarded_mock_call(outcome, code, caplog, monkey
             raise httpx.ReadTimeout("private student question", request=request)
         if outcome == "rate_limit":
             return httpx.Response(429, json={"error": {"message": "private provider detail"}})
-        payload = {"status": "grounded", "reply": "Capacity is capped.", "factIds": ["exhibit"]}
+        payload = {"status": "grounded", "reply": "I'd hold output steady.", "factIds": ["exhibit"],
+                   "evidenceQuotes": [{"factId": "exhibit", "quote": "Capacity is capped."}]}
         if outcome == "blank":
             payload["reply"] = " "
         return httpx.Response(200, json={
@@ -86,7 +87,8 @@ def test_openai_adapter_uses_one_guarded_mock_call(outcome, code, caplog, monkey
         if code is None:
             reply = model.reply(INPUT, ATTEMPT)
             assert reply.fact_ids == ["exhibit"]
-            assert reply.reply == "Capacity is capped."
+            assert reply.reply == "I'd hold output steady."
+            assert reply.evidence_quotes[0].quote == "Capacity is capped."
         else:
             with pytest.raises(ModelError) as error:
                 model.reply(INPUT, ATTEMPT)

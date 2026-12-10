@@ -11,6 +11,7 @@ from app.api.accounts import account_error, current_account
 from app.api.cases import case_version_not_found
 from app.cases.schemas import Id, NonnegativeInt, Record
 from app.simulation.sessions import (
+    AssignmentNotFound,
     CaseVersionNotFound,
     InvalidSessionAccess,
     SessionContext,
@@ -27,11 +28,12 @@ session_bearer = HTTPBearer(auto_error=False)
 
 class StartSessionRequest(Record):
     case_version_id: Id
+    assignment_id: Id | None = None
 
 
 class StartSessionResponse(Record):
     session_id: str
-    access_secret: str
+    access_secret: str | None = None
     view: StudentView
 
 
@@ -68,7 +70,11 @@ def start_session(
     with connect(request.app.state.database_path) as connection:
         try:
             account = current_account(request, connection)
-            context, secret = create_session(connection, payload.case_version_id, account.id if account else None)
+            context, secret = create_session(
+                connection, payload.case_version_id, account.id if account else None, payload.assignment_id,
+            )
+        except AssignmentNotFound:
+            raise account_error(404, "assignment_not_found", "This assignment is unavailable for your account.") from None
         except CaseVersionNotFound:
             raise case_version_not_found() from None
 

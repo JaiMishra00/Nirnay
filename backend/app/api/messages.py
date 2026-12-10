@@ -10,6 +10,7 @@ from pydantic import StringConstraints
 from app.api.sessions import SessionCommandRequest, require_session
 from app.cases.schemas import Id, Record, StakeholderReply, StudentMessage
 from app.models.schemas import ModelAttempt, ModelError
+from app.simulation.activity import read_session_events
 from app.simulation.sessions import SessionContext
 from app.simulation.views import ChatMessage, StudentView, chat_message, student_view
 from app.storage.chat_commands import (
@@ -79,6 +80,7 @@ def _send_message(
                 context,
                 session=session.model_copy(update={"revision": session.revision + 1}),
                 chat_events=(*context.chat_events, *events),
+                activity_events=read_session_events(connection, session.id),
             )
             result = SendMessageResponse(
                 messages=[chat_message(context.case, event) for event in events], view=student_view(updated),

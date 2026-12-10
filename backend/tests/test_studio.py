@@ -1,6 +1,8 @@
 from unittest.mock import Mock
 from uuid import uuid4
 
+import json
+
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.cases.pdf_parser import extract_pdf_pages
 from app.cases.seed import seed_case
 from app.main import create_app
+from app.models.fake import FakeReplyModel
 from app.models.schemas import ModelError
 from app.storage.database import connect
 from app.workflows.studio import fake_studio_model
@@ -73,16 +76,23 @@ def test_pdf_review_survives_restart_edits_and_idempotent_publication(tmp_path):
         generated = response.json()
         assert generated["status"] == "review"
         assert generated["revision"] == 1
+        assert len(generated["candidate"]["stakeholders"]) == 3
+        templates = client.get("/api/drafts/stakeholder-templates").json()
+        assert len(templates) == 10
+        assert all(set(person["templates"]) <= templates.keys() for person in generated["candidate"]["stakeholders"])
         assert client.post(f"{route}/generate", json=generate).json() == generated
         assert len(client.get("/api/cases").json()) == 1
         study_model.assert_called_once()
 
-    restarted = create_app(database)
+    model = FakeReplyModel()
+    restarted = create_app(database, reply_model=model)
     restarted.state.studio_model = study_model
     with TestClient(restarted) as client:
         assert client.get(route).json() == generated
         candidate = generated["candidate"]
         candidate["title"] = "Capacity investment review"
+        candidate["stakeholders"][0]["templates"] = ["Financial Guardian", "Growth Advocate"]
+        candidate["stakeholders"][0]["behavior"]["redLines"] = "PRIVATE BEHAVIOR"
         edit = command(1, candidate=candidate, learningObjectives=["Compare trade-offs"],
                        teachingNotes="PRIVATE NOTE", dilemma="Should the firm expand?")
         candidate["facts"][0]["source"]["page"] = 99
@@ -103,8 +113,20 @@ def test_pdf_review_survives_restart_edits_and_idempotent_publication(tmp_path):
         public = client.post("/api/sessions", json={"caseVersionId": published["caseVersionId"]})
         assert public.status_code == 201
         assert public.json()["view"]["title"] == "Capacity investment review"
+        assert public.json()["view"]["stakeholders"][0]["archetype"] == "Financial Guardian / Growth Advocate"
+        assert client.get(route).json()["publishedVersionId"] == published["caseVersionId"]
+        assert "PRIVATE BEHAVIOR" not in public.text
         assert "PRIVATE NOTE" not in public.text
         assert "learningObjectives" not in public.text
+        session = public.json()
+        message = client.post(f"/api/sessions/{session['sessionId']}/messages",
+                              headers={"Authorization": "Bearer " + session["accessSecret"]},
+                              json=command(0, text="What is the scheduled capacity?"))
+        assert message.status_code == 200, message.text
+        speaker = json.loads(model.calls[0].messages[-1][1])["speaker"]
+        assert list(speaker["templates"]) == ["Financial Guardian", "Growth Advocate"]
+        assert speaker["behavior"]["redLines"] == "PRIVATE BEHAVIOR"
+        assert "PRIVATE BEHAVIOR" not in message.text
         study_model.assert_called_once()
 
     with connect(database) as connection:
@@ -156,3 +178,62 @@ def test_publication_retries_pending_graph_step_without_regenerating(tmp_path):
         assert recovered.status_code == 200, recovered.text
         assert len(client.get("/api/cases").json()) == 1
         app.state.studio_model.assert_called_once()
+
+
+@pytest.mark.parametrize("failure", ["format", "references"])
+def test_hosted_draft_repairs_invalid_output_with_two_metered_calls(tmp_path, monkeypatch, failure):
+    import httpx
+
+    from app import main
+    from app.cases.drafts import get_draft
+    from app.models.cloud import HostedModel
+
+    database = tmp_path / "repair-draft.sqlite"
+    monkeypatch.setenv("DECISION_ROOM_MODEL_MODE", "cline")
+    monkeypatch.setenv("DECISION_ROOM_CLINE_API_KEY", "test-key")
+    monkeypatch.setenv("DECISION_ROOM_CLINE_MODEL", "openai/gpt-5.4-mini")
+    monkeypatch.setenv("DECISION_ROOM_CLINE_INPUT_RATE", "750000")
+    monkeypatch.setenv("DECISION_ROOM_CLINE_OUTPUT_RATE", "4500000")
+    monkeypatch.setenv("DECISION_ROOM_MODEL_BUDGET_MICROUSD", "500000")
+    calls = []
+    generated = {}
+
+    def respond(request):
+        system = json.loads(request.content)["messages"][0]["content"]
+        calls.append(system)
+        result = json.loads(json.dumps(generated))
+        if len(calls) == 1:
+            if failure == "format":
+                result.pop("stakeholders")
+            else:
+                result["facts"][0]["source"]["page"] = 999
+        return httpx.Response(200, json={
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 200},
+        })
+
+    transport = httpx.MockTransport(respond)
+    monkeypatch.setattr(main, "HostedModel", lambda settings, guard: HostedModel(settings, guard, transport=transport))
+    with TestClient(create_app(database)) as client:
+        intake_record = intake(client)
+        draft_id = intake_record["id"]
+        with connect(database) as connection:
+            draft = get_draft(connection, draft_id)
+        candidate = fake_studio_model(draft, None).model_dump(mode="json", by_alias=True)
+        generated.update({key: value for key, value in candidate.items()
+                          if key not in ("id", "caseId", "version", "schemaVersion", "publicDilemma")})
+
+        payload = command(0)
+        path = f"/api/drafts/{draft_id}/generate"
+        response = client.post(path, json=payload)
+        assert response.status_code == 200, response.text
+        assert response.json()["status"] == "review"
+        assert response.json()["candidate"]["publicDilemma"] == draft.professor_inputs.dilemma
+        assert len(response.json()["candidate"]["stakeholders"]) == 3
+        assert client.post(path, json=payload).json() == response.json()
+
+    assert len(calls) == 2
+    assert ("stakeholders: missing" if failure == "format" else "facts.0.source.page") in calls[1]
+    with connect(database) as connection:
+        rows = connection.execute("SELECT status FROM model_usage").fetchall()
+        assert [row["status"] for row in rows] == ["reconciled", "reconciled"]

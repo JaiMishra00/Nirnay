@@ -37,7 +37,7 @@ export default function BoardroomChat({ messages, releasedEvidence, modelMode, s
           {messages.map((message) => (
             <li key={message.id} data-speaker={message.stakeholderId ?? "student"}>
               <strong>{message.stakeholderId ? message.senderName : studentName || message.senderName}</strong>
-              <p>{message.text}</p>
+              <p style={{ whiteSpace: "pre-line" }}>{message.text}</p>
               {message.citations.length > 0 && (
                 <div className="button-row" aria-label="Cited evidence" style={{ marginTop: "0.4rem" }}>
                   {message.citations.map(({ factId, source }) => {

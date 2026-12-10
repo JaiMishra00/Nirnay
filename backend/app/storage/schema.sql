@@ -150,3 +150,17 @@ CREATE TABLE IF NOT EXISTS rewind_events (
 
 CREATE INDEX IF NOT EXISTS session_owners_by_account ON session_owners(account_id);
 CREATE INDEX IF NOT EXISTS classroom_students ON classroom_accounts(professor_id);
+
+CREATE TABLE IF NOT EXISTS class_assignments (
+    id TEXT PRIMARY KEY NOT NULL,
+    professor_id TEXT NOT NULL REFERENCES classroom_accounts(id),
+    case_version_id TEXT NOT NULL REFERENCES case_versions(id),
+    UNIQUE (professor_id, case_version_id)
+);
+
+CREATE TABLE IF NOT EXISTS assignment_sessions (
+    assignment_id TEXT NOT NULL REFERENCES class_assignments(id),
+    student_id TEXT NOT NULL REFERENCES classroom_accounts(id),
+    session_id TEXT NOT NULL UNIQUE REFERENCES sessions(id),
+    PRIMARY KEY (assignment_id, student_id)
+);

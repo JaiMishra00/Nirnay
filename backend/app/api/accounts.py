@@ -9,7 +9,8 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import StringConstraints
 
-from app.cases.schemas import Branch, BranchState, Record
+from app.cases.schemas import Branch, BranchState, Id, Record
+from app.simulation.activity import read_session_events
 from app.simulation.branches import read_lineage
 from app.storage.database import connect, write_transaction
 from app.storage.repositories import get_case_version
@@ -62,6 +63,7 @@ class ClassActivity(Record):
 
 
 class ClassSimulation(SavedSimulation):
+    assignment_id: str | None = None
     rewinds: int
     activity: list[ClassActivity]
 
@@ -165,9 +167,10 @@ def get_account(request: Request) -> Account | None:
 
 def _saved_rows(connection: sqlite3.Connection, account_id: str):
     return connection.execute(
-        """SELECT s.id, s.case_version_id, b.id AS branch_id, b.parent_checkpoint_id, b.state_json
+        """SELECT s.id, s.case_version_id, b.id AS branch_id, b.parent_checkpoint_id, b.state_json, a.assignment_id
            FROM session_owners AS o JOIN sessions AS s ON s.id = o.session_id
            JOIN branches AS b ON b.id = s.active_branch_id
+           LEFT JOIN assignment_sessions AS a ON a.session_id = s.id
            WHERE o.account_id = ? ORDER BY o.rowid DESC""", (account_id,),
     )
 
@@ -216,12 +219,7 @@ def _class_simulation(connection: sqlite3.Connection, row) -> ClassSimulation:
     option_labels = {(round_.id, option.id): option.label for round_ in case.rounds for option in round_.options}
     labels = {"student_message": "Question sent", "stakeholder_reply": "Stakeholder replied",
               "decision_committed": "Decision committed", "round_opened": "Round opened"}
-    events = connection.execute(
-        """SELECT e.id, e.branch_id, e.sequence, e.round_id, e.type, e.timestamp,
-                  CASE WHEN e.type = 'decision_committed' THEN json_extract(e.payload_json, '$.optionId') END AS option_id
-           FROM events AS e JOIN branches AS b ON b.id = e.branch_id WHERE b.session_id = ?
-           ORDER BY e.timestamp, e.branch_id, e.sequence""", (row["id"],),
-    )
+    events = read_session_events(connection, row["id"])
     activity = [ClassActivity(timestamp=event["timestamp"], round_title=titles[event["round_id"]],
                              action=labels[event["type"]], option=option_labels.get((event["round_id"], event["option_id"])),
                              active=event["id"] in active_ids or (event["branch_id"], event["sequence"]) in active_openings)
@@ -235,5 +233,75 @@ def _class_simulation(connection: sqlite3.Connection, row) -> ClassSimulation:
     total_rewinds = connection.execute(
         "SELECT COUNT(*) FROM branches WHERE session_id = ? AND parent_checkpoint_id IS NOT NULL", (row["id"],),
     ).fetchone()[0]
-    return ClassSimulation(**simulation.model_dump(), rewinds=total_rewinds,
+    return ClassSimulation(**simulation.model_dump(), assignment_id=row["assignment_id"], rewinds=total_rewinds,
                            activity=sorted(activity, key=lambda item: item.timestamp))
+
+class AssignmentRequest(Record):
+    case_version_id: Id
+
+
+class ClassAssignment(Record):
+    id: str
+    case_version_id: str
+    title: str
+    session_id: str | None = None
+    status: Literal["active", "completed"] | None = None
+    enrolled: int | None = None
+    started: int | None = None
+    completed: int | None = None
+
+
+@router.post("/assignments", response_model_exclude_none=True)
+def assign_case(payload: AssignmentRequest, request: Request) -> ClassAssignment:
+    with connect(request.app.state.database_path) as connection, write_transaction(connection):
+        account = current_account(request, connection)
+        if account is None or account.role != "professor":
+            raise account_error(403, "professor_required", "Sign in as a professor to assign cases.")
+        case = get_case_version(connection, payload.case_version_id)
+        if case is None:
+            raise account_error(404, "case_not_found", "Choose a published case.")
+        connection.execute(
+            """INSERT INTO class_assignments (id, professor_id, case_version_id) VALUES (?, ?, ?)
+               ON CONFLICT (professor_id, case_version_id) DO NOTHING""",
+            (str(uuid4()), account.id, case.id),
+        )
+        row = connection.execute(
+            "SELECT id FROM class_assignments WHERE professor_id = ? AND case_version_id = ?",
+            (account.id, case.id),
+        ).fetchone()
+        return ClassAssignment(id=row["id"], case_version_id=case.id, title=case.title)
+
+
+@router.get("/assignments", response_model_exclude_none=True)
+def list_assignments(request: Request) -> list[ClassAssignment]:
+    with connect(request.app.state.database_path) as connection, connection:
+        connection.execute("BEGIN")
+        account = current_account(request, connection)
+        if account is None:
+            raise account_error(401, "login_required", "Sign in to see class assignments.")
+        if account.role == "professor":
+            rows = connection.execute(
+                """SELECT a.id, a.case_version_id, json_extract(v.content_json, '$.title') AS title,
+                          COUNT(student.id) AS enrolled, COUNT(attempt.session_id) AS started,
+                          COUNT(CASE WHEN json_extract(b.state_json, '$.status') = 'completed' THEN 1 END) AS completed
+                   FROM class_assignments a JOIN case_versions v ON v.id = a.case_version_id
+                   LEFT JOIN classroom_accounts student ON student.professor_id = a.professor_id
+                   LEFT JOIN assignment_sessions attempt ON attempt.assignment_id = a.id AND attempt.student_id = student.id
+                   LEFT JOIN sessions s ON s.id = attempt.session_id
+                   LEFT JOIN branches b ON b.id = s.active_branch_id
+                   WHERE a.professor_id = ? GROUP BY a.id ORDER BY a.rowid DESC""",
+                (account.id,),
+            )
+        else:
+            rows = connection.execute(
+                """SELECT a.id, a.case_version_id, json_extract(v.content_json, '$.title') AS title,
+                          attempt.session_id, json_extract(b.state_json, '$.status') AS status
+                   FROM classroom_accounts student JOIN class_assignments a ON a.professor_id = student.professor_id
+                   JOIN case_versions v ON v.id = a.case_version_id
+                   LEFT JOIN assignment_sessions attempt ON attempt.assignment_id = a.id AND attempt.student_id = student.id
+                   LEFT JOIN sessions s ON s.id = attempt.session_id
+                   LEFT JOIN branches b ON b.id = s.active_branch_id
+                   WHERE student.id = ? ORDER BY a.rowid DESC""",
+                (account.id,),
+            )
+        return [ClassAssignment.model_validate(dict(row)) for row in rows]

@@ -11,6 +11,7 @@ from pydantic import StringConstraints
 from app.api.sessions import SessionCommandRequest, require_session
 from app.cases.schemas import Id, NonnegativeInt, Record
 from app.models.schemas import ModelAttempt, ModelError
+from app.simulation.activity import read_session_events
 from app.simulation.checkpoints import capture_round_checkpoint
 from app.simulation.rounds import advance_round, append_decision_events
 from app.simulation.sessions import SessionContext
@@ -209,6 +210,7 @@ def _commit_decision(
         updated = replace(
             context, branch=branch, session=session.model_copy(update={"revision": session.revision + 1}),
             decision_events=(*context.decision_events, committed), checkpoints=checkpoints,
+            activity_events=read_session_events(connection, session.id),
         )
         view = student_view(updated)
         result = SubmitDecisionResponse(outcome=view.results[-1], view=view)

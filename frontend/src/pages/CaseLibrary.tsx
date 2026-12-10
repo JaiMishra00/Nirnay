@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getSavedSimulations, type Account, type SavedSimulation } from "../api/accounts";
+import { getAssignments, getSavedSimulations, type Account, type ClassAssignment, type SavedSimulation } from "../api/accounts";
 import { getCasePreview, listCases, type CaseCard, type CasePreview } from "../api/cases";
 import { claimGuestSession, getSession, guestSessions, roomUrl, saveSessionAccess, startSession } from "../api/sessions";
 import type { SessionAccess, StudentView } from "../types/session";
@@ -19,6 +19,9 @@ export default function CaseLibrary({ account, onStart }: { account: Account | n
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [savedAttempt, setSavedAttempt] = useState(0);
   const [claimingId, setClaimingId] = useState("");
+  const [assignments, setAssignments] = useState<ClassAssignment[]>();
+  const [assignmentError, setAssignmentError] = useState(false);
+  const [assignmentAttempt, setAssignmentAttempt] = useState(0);
   const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
   const startPending = useRef(false);
@@ -69,13 +72,24 @@ export default function CaseLibrary({ account, onStart }: { account: Account | n
     return () => controller.abort();
   }, [dossierId, previewAttempt]);
 
-  async function start(caseVersionId: string) {
+  useEffect(() => {
+    if (account?.role !== "student") return;
+    const controller = new AbortController();
+    setAssignmentError(false);
+    void getAssignments(controller.signal).then(
+      (items) => { if (!controller.signal.aborted) setAssignments(items); },
+      () => { if (!controller.signal.aborted) setAssignmentError(true); },
+    );
+    return () => controller.abort();
+  }, [account, assignmentAttempt]);
+
+  async function start(caseVersionId: string, assignmentId?: string) {
     if (startPending.current) return;
     startPending.current = true;
-    setStartingId(caseVersionId);
+    setStartingId(assignmentId ?? caseVersionId);
     setStartError("");
     try {
-      const session = await startSession(caseVersionId);
+      const session = await startSession(caseVersionId, assignmentId);
       if (!account) saveSessionAccess(session);
       onStart(session.view);
     } catch {
@@ -114,6 +128,24 @@ export default function CaseLibrary({ account, onStart }: { account: Account | n
         <div><h1>Case Library</h1><p className="muted">Browse published decision simulations.</p></div>
         {account?.role === "professor" && <a className="button-link" href="/classroom">View class progress</a>}
       </div>
+      {account?.role === "student" && <section className="library-panel" aria-label="Class assignments">
+        <div className="panel-bar"><h2>Class assignments</h2></div>
+        <div className="dossier-body">
+          {assignmentError ? <p role="alert">Could not load assignments. <button
+            onClick={() => setAssignmentAttempt((value) => value + 1)}>Retry</button></p> :
+            !assignments ? <p role="status">Loading assignments…</p> :
+              assignments.length === 0 ? <p>No cases assigned yet.</p> :
+                <ul>{assignments.map((assignment) => <li key={assignment.id}>
+                  <span>{assignment.title} </span>
+                  {assignment.sessionId ?
+                    <a className="button-link" href={roomUrl(assignment.sessionId)}>{resumeLabel(assignment.status ?? "active")}</a> :
+                    <button disabled={Boolean(startingId)}
+                      onClick={() => void start(assignment.caseVersionId, assignment.id)}>
+                      {startingId === assignment.id ? "Starting…" : "Start assignment"}
+                    </button>}
+                </li>)}</ul>}
+        </div>
+      </section>}
       {savedError && <p role="alert">Could not load saved simulations. <button onClick={() => setSavedAttempt((value) => value + 1)}>Retry</button></p>}
       {attempts.map((attempt) => (
         <section className="active-session" aria-label="Saved simulation" key={attempt.sessionId}>

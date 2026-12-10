@@ -69,7 +69,7 @@ def generate_reply(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState
     evidence = state["evidence"]
     if not evidence:
         return {"reply": ModelReply(
-            status="insufficient_evidence", reply=INSUFFICIENT_EVIDENCE, fact_ids=[]
+            status="insufficient_evidence", reply=INSUFFICIENT_EVIDENCE, fact_ids=[], evidence_quotes=[]
         ).model_dump(mode="json")}
 
     speaker = Stakeholder.model_validate(state["speaker"])
@@ -87,17 +87,25 @@ def generate_reply(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState
 
 
 def validate_reply(state: ChatState) -> ChatState:
-    supplied = {fact["id"] for fact in state["evidence"]}
-    if not supplied.issuperset(state["reply"]["fact_ids"]):
-        raise invalid_reply()
+    supplied = {fact["id"]: " ".join(fact["text"].split()) for fact in state["evidence"]}
+    reply = ModelReply.model_validate(state["reply"])
+    for evidence in reply.evidence_quotes:
+        quote = " ".join(evidence.quote.split())
+        if evidence.fact_id not in supplied or quote not in supplied[evidence.fact_id]:
+            raise invalid_reply()
     return {}
 
 
 def return_candidate(state: ChatState) -> ChatState:
     reply = ModelReply.model_validate(state["reply"])
+    text = INSUFFICIENT_EVIDENCE
+    if reply.status == "grounded":
+        titles = {fact["id"]: fact["title"] for fact in state["evidence"]}
+        passages = "\n".join(f"{titles[item.fact_id]} — “{item.quote.strip()}”" for item in reply.evidence_quotes)
+        text = f"{reply.reply}\n\nCase evidence\n{passages}"
     return {"candidate": StakeholderReply(
         stakeholder_id=state["speaker"]["id"],
-        text=reply.reply if reply.status == "grounded" else INSUFFICIENT_EVIDENCE,
+        text=text,
         fact_ids=reply.fact_ids,
     ).model_dump(mode="json")}
 

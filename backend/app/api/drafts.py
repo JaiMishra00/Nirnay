@@ -10,6 +10,7 @@ from pydantic import Field, JsonValue, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from app.api.decisions import _command_http_error
+from app.cases.archetypes import STAKEHOLDER_TEMPLATES
 from app.cases.drafts import (
     InvalidCandidate, create_draft, get_draft, save_candidate, validate_candidate, validate_professor_inputs,
 )
@@ -84,6 +85,11 @@ async def create(
         raise _draft_error(ModelError(422, "invalid_professor_inputs", "Enter valid learning objectives.")) from None
     except ModelError as error:
         raise _draft_error(error) from None
+
+
+@router.get("/stakeholder-templates")
+def stakeholder_templates() -> dict[str, str]:
+    return STAKEHOLDER_TEMPLATES
 
 
 @router.get("/{draft_id}")

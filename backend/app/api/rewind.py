@@ -11,6 +11,7 @@ from app.api.decisions import _command_http_error
 from app.api.sessions import SessionCommandRequest, require_session
 from app.cases.schemas import Branch, Id
 from app.models.schemas import ModelError
+from app.simulation.activity import read_session_events
 from app.simulation.branches import read_lineage
 from app.simulation.sessions import SessionContext
 from app.simulation.views import StudentView, student_view
@@ -84,6 +85,7 @@ def _rewind(
         view = student_view(replace(
             context, session=session, branch=branch, checkpoints=checkpoints,
             chat_events=chat, decision_events=decisions,
+            activity_events=read_session_events(connection, session.id),
             rewinds=(*context.rewinds, (timestamp, checkpoint.round_id)),
         ))
         complete_chat_command(connection, session.id, request_id, view.model_dump_json())

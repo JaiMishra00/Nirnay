@@ -6,11 +6,11 @@ const savedPrefix = "decision-room.saved-session.";
 
 export const roomUrl = (sessionId: string) => `/room?session=${encodeURIComponent(sessionId)}`;
 
-export function startSession(caseVersionId: string) {
+export function startSession(caseVersionId: string, assignmentId?: string) {
   return requestJson<StartedSession>("/sessions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ caseVersionId }),
+    body: JSON.stringify({ caseVersionId, assignmentId }),
   });
 }
 

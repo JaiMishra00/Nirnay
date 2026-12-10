@@ -11,6 +11,8 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
+from app.cases.archetypes import STAKEHOLDER_TEMPLATES
+
 
 Text = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
 Id = Annotated[str, StringConstraints(min_length=1, pattern=r"^\S+$")]
@@ -35,6 +37,22 @@ class Source(Record):
     page: PositiveInt | None = None
 
 
+ProfileText = Annotated[str, StringConstraints(max_length=320)]
+
+
+class StakeholderBehavior(Record):
+    objectives: ProfileText = ""
+    starting_stance: ProfileText = ""
+    risk_appetite: ProfileText = ""
+    assertiveness: ProfileText = ""
+    openness_to_persuasion: ProfileText = ""
+    red_lines: ProfileText = ""
+    change_mind_if: ProfileText = ""
+    relationships: ProfileText = ""
+    decision_authority: ProfileText = ""
+    information_reveal: ProfileText = ""
+
+
 class Stakeholder(Record):
     id: Id
     display_name: Text
@@ -43,6 +61,15 @@ class Stakeholder(Record):
     archetype: Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"\S")] | None = None
     evidence_ids: list[Id]
     portrait: Text | None = None
+    templates: Annotated[list[Text], Field(max_length=10)] = Field(default_factory=list)
+    behavior: StakeholderBehavior | None = None
+
+    @model_validator(mode="after")
+    def validate_templates(self) -> Self:
+        selected = set(self.templates)
+        if len(selected) != len(self.templates) or not selected <= STAKEHOLDER_TEMPLATES.keys():
+            raise ValueError("Choose distinct templates from the stakeholder catalog")
+        return self
 
 
 class Fact(Record):
@@ -172,6 +199,7 @@ class CaseDraft(Record):
     revision: NonnegativeInt
     status: Id
     source_version_id: Id | None = None
+    published_version_id: Id | None = None
     professor_inputs: ProfessorInputs
     # Drafts can be incomplete while the professor is editing them.
     candidate: dict[str, JsonValue] | None = None

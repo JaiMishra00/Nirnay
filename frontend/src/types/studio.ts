@@ -8,8 +8,14 @@ export interface DraftFact {
   source: { label: string; page?: number | null };
   availableFromRound: string; requiresUnlock: boolean;
 }
+export interface StakeholderBehavior {
+  objectives: string; startingStance: string; riskAppetite: string; assertiveness: string;
+  opennessToPersuasion: string; redLines: string; changeMindIf: string; relationships: string;
+  decisionAuthority: string; informationReveal: string;
+}
 export interface DraftStakeholder {
   id: string; displayName: string; role: string; persona: string; archetype?: string | null; evidenceIds: string[]; portrait?: string | null;
+  templates?: string[]; behavior?: Partial<StakeholderBehavior> | null;
 }
 export interface DraftOption {
   id: string; label: string; description: string;
@@ -29,6 +35,7 @@ export interface ProfessorFields {
 export interface Draft {
   id: string; revision: number; status: "intake" | "review" | "published";
   sourceVersionId: string | null;
+  publishedVersionId?: string | null;
   professorInputs: ProfessorFields & { extractedPages: Record<string, string> };
   candidate: Candidate | null;
 }

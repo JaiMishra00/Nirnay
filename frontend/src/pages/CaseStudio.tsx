@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listCases, type CaseCard } from "../api/cases";
 import { ApiError } from "../api/client";
 import { getModelStatus } from "../api/messages";
+import { assignCase } from "../api/accounts";
 import { startSession } from "../api/sessions";
-import { createDraft, generateDraft, getDraft, publishDraft, saveDraft } from "../api/studio";
+import { createDraft, generateDraft, getDraft, getStakeholderTemplates, publishDraft, saveDraft } from "../api/studio";
 import CaseReview, { ProfessorEditor } from "../components/CaseReview";
 import type { Candidate, Draft, DraftCommand, ProfessorFields } from "../types/studio";
 import type { ModelMode, StudentView } from "../types/session";
@@ -27,10 +28,14 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [fields, setFields] = useState<ApiError["fields"]>([]);
-  const [publishedId, setPublishedId] = useState("");
+  const [assigned, setAssigned] = useState(false);
+  const publishedId = draft?.publishedVersionId ?? "";
   const [retry, setRetry] = useState<Attempt>();
   const [editorVersion, setEditorVersion] = useState(0);
   const [ready, setReady] = useState(!new URLSearchParams(location.search).has("draft"));
+  const [templates, setTemplates] = useState<Record<string, string>>();
+  const [templateError, setTemplateError] = useState(false);
+  const [templateAttempt, setTemplateAttempt] = useState(0);
   const [modelMode, setModelMode] = useState<ModelMode>();
   const running = useRef(false);
   const intakeRequest = useRef<string>(undefined);
@@ -42,6 +47,16 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
     }, () => {});
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setTemplateError(false);
+    void getStakeholderTemplates(controller.signal).then(
+      (items) => { if (!controller.signal.aborted) setTemplates(items); },
+      () => { if (!controller.signal.aborted) setTemplateError(true); },
+    );
+    return () => controller.abort();
+  }, [templateAttempt]);
 
   function applyDraft(value: Draft, reset = true) {
     setDraft(value);
@@ -125,8 +140,7 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
       }
       if (operation === "publish") {
         const published = await publishDraft(draft.id, payload);
-        setPublishedId(published.caseVersionId);
-        applyDraft({ ...draft, status: "published" }, false);
+        applyDraft({ ...draft, status: "published", publishedVersionId: published.caseVersionId }, false);
       }
       setRetry(undefined);
     } catch (issue) {
@@ -146,6 +160,22 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
     try {
       const session = await startSession(publishedId);
       onStart(session.view);
+    } catch (issue) {
+      showError(issue);
+    } finally {
+      running.current = false;
+      setPending("");
+    }
+  }
+
+  async function assign() {
+    if (running.current || !publishedId) return;
+    running.current = true;
+    setPending("Assigning case…");
+    setError("");
+    try {
+      await assignCase(publishedId);
+      setAssigned(true);
     } catch (issue) {
       showError(issue);
     } finally {
@@ -230,6 +260,9 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
             <p>{candidate?.title} is available in the Case Library.</p>
             <div className="button-row">
               {publishedId && <button className="primary-button" disabled={Boolean(pending)} onClick={() => void play()}>Play published case</button>}
+              {publishedId && <button disabled={Boolean(pending) || assigned} onClick={() => void assign()}>
+                {assigned ? "Assigned to my class" : "Assign to my class"}
+              </button>}
               <a href="/">Open Case Library</a>
             </div>
           </div>
@@ -241,7 +274,9 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
             <div className="studio-body">
               <fieldset disabled={locked} key={editorVersion}>
                 <legend>Case editor</legend>
-                <CaseReview candidate={candidate} sourcePages={draft.professorInputs.extractedPages} errors={fields}
+                {templateError && <p role="alert">Could not load stakeholder templates. <button type="button"
+                  onClick={() => setTemplateAttempt((value) => value + 1)}>Retry</button></p>}
+                <CaseReview templates={templates} candidate={candidate} sourcePages={draft.professorInputs.extractedPages} errors={fields}
                   onChange={(value) => { setCandidate(value); setDirty(true); }} />
                 <details className="editor-group"><summary>Private professor inputs</summary>
                   <ProfessorEditor values={inputs} onChange={changeInputs} errors={fields} />

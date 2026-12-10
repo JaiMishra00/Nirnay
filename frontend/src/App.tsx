@@ -102,10 +102,9 @@ export default function App() {
             <a href="/" aria-current={!isStudio && !isRoom && !isClassroom ? "page" : undefined}>
               Case Library
             </a>
-            {account?.role === "professor" && <>
-              <a href="/studio" aria-current={isStudio ? "page" : undefined}>Case Studio</a>
-              <a href="/classroom" aria-current={isClassroom ? "page" : undefined}>My class</a>
-            </>}
+            <a href="/studio" aria-current={isStudio ? "page" : undefined}>Case Studio</a>
+            {account?.role === "professor" &&
+              <a href="/classroom" aria-current={isClassroom ? "page" : undefined}>My class</a>}
             {!account && !isRoom && readSessionAccess() && <a href="/room">Resume guest session</a>}
           </nav>
           {account ? <div className="button-row account-nav"><span>{account.username} · {account.role}</span>
@@ -121,7 +120,9 @@ export default function App() {
       }} />}
       {account === undefined ? <main className="page"><p role="status">Checking account…</p></main> : isStudio ? (
         account?.role === "professor" ? <CaseStudio onStart={openRoom} /> :
-          <main className="page"><h1>Case Studio</h1><p>Sign in as a professor to author and publish cases.</p></main>
+          <main className="page"><h1>Case Studio</h1><p>Sign in as a professor to author and publish cases.</p>
+            {account === null && <button onClick={() => setShowAccount(true)}>Professor sign-in</button>}
+          </main>
       ) : isClassroom ? (
         account?.role === "professor" ? <Classroom account={account} /> :
           <main className="page"><h1>Class progress</h1><p>Sign in as a professor to see your class.</p></main>

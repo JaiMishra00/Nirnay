@@ -206,7 +206,7 @@ function Room({ view, focusHeading, onViewChange }: {
             {view.activity?.length ? <ol className="activity-list">{view.activity.map((event, index) =>
               <li key={`${event.timestamp}:${index}`}>
                 <time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time>
-                <span>{event.roundTitle} · {event.action}</span>
+                <span>{event.roundTitle} · {event.action}{event.active === false ? " · Previous attempt" : ""}</span>
               </li>)}</ol> : <p className="muted">No activity yet.</p>}
             <button disabled={chat.pending || view.checkpoints.length === 0} onClick={() => setRewindOpen(true)}>Rewind</button>
           </section>}

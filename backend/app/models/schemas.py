@@ -9,10 +9,16 @@ from app.cases.schemas import Record
 INSUFFICIENT_EVIDENCE = "I don't have enough approved evidence to answer that. Try asking about the case exhibits available in this round."
 
 
+class EvidenceQuote(Record):
+    fact_id: str
+    quote: str
+
+
 class ModelReply(Record):
     status: Literal["grounded", "insufficient_evidence"]
     reply: str
     fact_ids: list[str]
+    evidence_quotes: list[EvidenceQuote]
 
     @model_validator(mode="after")
     def check_reply(self) -> Self:
@@ -23,6 +29,11 @@ class ModelReply(Record):
             raise ValueError("Fact IDs are required only for grounded replies")
         if len(self.fact_ids) > 4 or len(set(self.fact_ids)) != len(self.fact_ids):
             raise ValueError("Expected at most four distinct fact IDs")
+        quote_ids = [evidence.fact_id for evidence in self.evidence_quotes]
+        if len(quote_ids) != len(self.fact_ids) or set(quote_ids) != set(self.fact_ids):
+            raise ValueError("Provide exactly one quote for each cited fact")
+        if any(not item.quote.strip() or len(item.quote) > 1_200 for item in self.evidence_quotes):
+            raise ValueError("Expected short, nonblank quotes")
         return self
 
 
@@ -49,6 +60,13 @@ class ModelError(Exception):
         super().__init__(message)
         self.status_code = status_code
         self.code = code
+
+
+class InvalidDraftResponse(ModelError):
+    def __init__(self, issues: list[str]):
+        super().__init__(503, "invalid_draft_response",
+                         "The model returned an incomplete case draft. Your upload is saved. Try Generate draft again.")
+        self.issues = issues
 
 
 def invalid_reply() -> ModelError:

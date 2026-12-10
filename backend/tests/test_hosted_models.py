@@ -31,8 +31,15 @@ def test_hosted_boardroom_reply_uses_own_endpoint_key_and_budget(tmp_path, monke
         requests.append(request.url.host)
         assert request.headers[key_header] == ("Bearer " if mode == "cline" else "") + mode + "-mock-key"
         payload = json.loads(request.content)
-        answer = json.dumps({"status": "grounded", "reply": "Inspection is the bottleneck.",
-                             "factIds": ["production-baseline"]})
+        if mode == "gemini":
+            prompt = payload["contents"][0]["parts"][0]["text"]
+        else:
+            prompt = payload["messages"][-1]["content"]
+        exhibits = json.loads(prompt)["evidence"]
+        fact = next(item for item in exhibits if item["id"] == "production-baseline")
+        answer = json.dumps({"status": "grounded", "reply": "I'd look at staffing.",
+                             "factIds": [fact["id"]],
+                             "evidenceQuotes": [{"factId": fact["id"], "quote": fact["text"]}]})
         if mode == "gemini":
             assert request.url.host == "generativelanguage.googleapis.com"
             assert request.url.path.endswith(":generateContent")

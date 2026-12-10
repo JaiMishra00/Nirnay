@@ -11,7 +11,7 @@ from app.cases.schemas import CaseVersion
 from app.cases.seed import CURATED_FIXTURE, seed_case
 from app.main import create_app
 from app.models.fake import FakeReplyModel
-from app.models.schemas import ModelError, ModelReply
+from app.models.schemas import EvidenceQuote, ModelError, ModelReply
 from app.storage.database import connect
 
 
@@ -187,7 +187,7 @@ def test_prompt_history_includes_student_turns_and_only_the_responder_replies(cl
     ]
 
 
-@pytest.mark.parametrize("failure", ["unsupplied_citation", "malformed_reply", "provider_timeout"])
+@pytest.mark.parametrize("failure", ["unsupplied_citation", "invented_quote", "missing_quote", "malformed_reply", "provider_timeout"])
 def test_model_failure_leaves_no_partial_turn_and_requires_new_id(client, model, database, failure):
     def fail(input_):
         assert input_.fact_ids == ("shift-pilot",)
@@ -195,7 +195,9 @@ def test_model_failure_leaves_no_partial_turn_and_requires_new_id(client, model,
             raise ModelError(503, failure, "The stakeholder reply timed out.")
         if failure == "malformed_reply":
             return ModelReply.model_construct(status="grounded", reply="", fact_ids=["shift-pilot"])
-        return ModelReply(status="grounded", reply="An uncited claim.", fact_ids=["allocation-review"])
+        fact_id = "allocation-review" if failure == "unsupplied_citation" else "shift-pilot"
+        quotes = [] if failure == "missing_quote" else [EvidenceQuote(fact_id=fact_id, quote="An invented fact.")]
+        return ModelReply(status="grounded", reply="I'd review the pilot.", fact_ids=[fact_id], evidence_quotes=quotes)
 
     path, headers = start_room(client)
     before = client.get(path, headers=headers).json()
@@ -231,7 +233,10 @@ def test_inflight_duplicate_makes_no_second_model_call(client, model):
     def wait_for_release(input_):
         entered_model.set()
         assert allow_reply.wait(timeout=10)
-        return ModelReply(status="grounded", reply="The pilot estimate depends on training.", fact_ids=["shift-pilot"])
+        exhibit = json.loads(input_.messages[-1][1])["evidence"][0]
+        quote = EvidenceQuote(fact_id=exhibit["id"], quote=exhibit["text"])
+        return ModelReply(status="grounded", reply="I'd check the training plan.", fact_ids=[exhibit["id"]],
+                          evidence_quotes=[quote])
 
     model.respond = wait_for_release
     path, headers = start_room(client)

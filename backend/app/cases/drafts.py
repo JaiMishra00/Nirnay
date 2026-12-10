@@ -50,13 +50,15 @@ def validate_professor_inputs(inputs: ProfessorInputs) -> None:
 
 def get_draft(connection: sqlite3.Connection, draft_id: str) -> CaseDraft:
     row = connection.execute(
-        "SELECT * FROM case_drafts WHERE id = ?", (draft_id,),
+        """SELECT d.*, v.id AS published_version_id FROM case_drafts d
+           LEFT JOIN case_versions v ON v.source_draft_id = d.id AND v.approved_revision = d.revision
+           WHERE d.id = ?""", (draft_id,),
     ).fetchone()
     if row is None:
         raise ModelError(404, "draft_not_found", "This draft could not be found.")
     return CaseDraft(
         id=row["id"], revision=row["revision"], status=row["status"],
-        source_version_id=row["source_version_id"],
+        source_version_id=row["source_version_id"], published_version_id=row["published_version_id"],
         professor_inputs=ProfessorInputs.model_validate_json(row["professor_inputs_json"]),
         candidate=json.loads(row["candidate_json"]) if row["candidate_json"] is not None else None,
     )

@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
-import type { Candidate, Effect, ProfessorFields } from "../types/studio";
+import type { Candidate, Effect, ProfessorFields, StakeholderBehavior } from "../types/studio";
 
-function TextField({ label, value, onChange, rows, error }: {
-  label: string; value: string; onChange: (value: string) => void; rows?: number; error?: string;
+function TextField({ label, value, onChange, rows, error, maxLength }: {
+  label: string; value: string; onChange: (value: string) => void; rows?: number; error?: string; maxLength?: number;
 }) {
   const id = useId();
   const props = {
-    value, onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
+    value, maxLength, onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
     "aria-invalid": Boolean(error), "aria-describedby": error ? id : undefined,
   };
   return <label className="form-field"><span>{label}</span>
@@ -64,9 +64,17 @@ function ListField({ label, values, onChange }: { label: string; values: string[
   return <TextField label={label} value={raw} onChange={(value) => { setRaw(value); onChange(words(value)); }} />;
 }
 
-export default function CaseReview({ candidate, onChange, errors, sourcePages }: {
+const behaviorFields: [keyof StakeholderBehavior, string][] = [
+  ["objectives", "Objectives"], ["startingStance", "Starting stance"], ["riskAppetite", "Risk appetite"],
+  ["assertiveness", "Assertiveness"], ["opennessToPersuasion", "Openness to persuasion"], ["redLines", "Red lines"],
+  ["changeMindIf", "What could change their mind"], ["relationships", "Relationships"],
+  ["decisionAuthority", "Decision authority"], ["informationReveal", "When to volunteer evidence"],
+];
+
+export default function CaseReview({ candidate, onChange, errors, sourcePages, templates }: {
   candidate: Candidate; onChange: (candidate: Candidate) => void;
   errors: { field: string; message: string }[]; sourcePages: Record<string, string>;
+  templates?: Record<string, string>;
 }) {
   const errorFor = (field: string) => errors.find((error) => error.field === field)?.message;
   const change = (fields: Partial<Candidate>) => onChange({ ...candidate, ...fields });
@@ -135,6 +143,23 @@ export default function CaseReview({ candidate, onChange, errors, sourcePages }:
           </div>
           <TextField label="Persona instructions" value={person.persona} rows={2} onChange={(persona) => update({ persona })} />
           <TextField label="Public archetype" value={person.archetype ?? ""} onChange={(archetype) => update({ archetype: archetype || null })} />
+          {templates && <fieldset><legend>Behavior templates</legend>
+            {Object.entries(templates).map(([name, description]) => <label className="form-field" key={name}>
+              <span><input type="checkbox" checked={person.templates?.includes(name) ?? false} onChange={(event) => {
+                const selected = person.templates ?? [];
+                update({ templates: event.target.checked ? [...selected, name] : selected.filter((item) => item !== name) });
+              }} /> {name}</span>
+              <small className="muted">{description}</small>
+            </label>)}
+          </fieldset>}
+          <details className="editor-group"><summary>Case-specific behavior</summary>
+            <div className="editor-grid">
+              {behaviorFields.map(([key, label]) => <TextField key={key} label={label} rows={2} maxLength={320}
+                value={person.behavior?.[key] ?? ""}
+                onChange={(value) => update({ behavior: { ...person.behavior, [key]: value } })}
+                error={errorFor(`stakeholders.${index}.behavior.${key}`)} />)}
+            </div>
+          </details>
           <fieldset><legend>Allowed evidence</legend>
             {candidate.facts.map((fact, factIndex) => <label className="form-field" key={factIndex}>
               <span><input type="checkbox" checked={person.evidenceIds.includes(fact.id)} onChange={(event) => update({

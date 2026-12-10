@@ -64,7 +64,7 @@ export default function RewindDialog({ view, onViewChange, onClose }: {
     <dialog ref={dialog} className="room-pane rewind-dialog" aria-labelledby="rewind-heading"
       onCancel={(event) => { event.preventDefault(); if (!inFlight.current) onClose(); }}>
       <h2 id="rewind-heading">Rewind to a round opening</h2>
-      <p>Your room will return to this opening. The activity log will record the rewind, and your private notes will carry forward.</p>
+      <p>Your room will return to this opening. The activity log will keep earlier attempts, and your private notes will carry forward.</p>
       <form onSubmit={(event) => { event.preventDefault(); void confirm(); }}>
         <label className="form-field">Round opening
           <select value={selected} disabled={pending || Boolean(retry)} onChange={(event) => setSelected(event.target.value)}>

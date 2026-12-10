@@ -23,7 +23,8 @@ def test_ollama_sends_schema_and_validates_mocked_local_reply():
         assert payload["messages"] == [{"role": "user", "content": "Why the waitlist?"}]
         assert "factIds" in payload["format"]["properties"]
         return httpx.Response(200, json={"message": {"content": json.dumps({
-            "reply": "Inspection is the bottleneck.", "status": "grounded", "factIds": ["production-baseline"],
+            "reply": "I'd review staffing.", "status": "grounded", "factIds": ["production-baseline"],
+            "evidenceQuotes": [{"factId": "production-baseline", "quote": "Inspection is the bottleneck."}],
         })}})
 
     model = OllamaModel(Settings(ollama_model="gemma4:test"), transport=httpx.MockTransport(remote))
@@ -52,7 +53,8 @@ def test_ollama_mode_grounds_chat_through_the_session_api(tmp_path, monkeypatch)
         question = json.loads(payload["messages"][1]["content"])
         fact = next(item for item in question["evidence"] if item["id"] == "production-baseline")
         return httpx.Response(200, json={"message": {"content": json.dumps({
-            "status": "grounded", "reply": "Final inspection shares the finishing team.", "factIds": [fact["id"]],
+            "status": "grounded", "reply": "I'd review staffing.", "factIds": [fact["id"]],
+            "evidenceQuotes": [{"factId": fact["id"], "quote": fact["text"]}],
         })}})
 
     transport = httpx.MockTransport(respond)

@@ -6,6 +6,7 @@ from secrets import token_urlsafe
 from uuid import uuid4
 
 from app.cases.schemas import Branch, BranchState, CaseVersion, DecisionCommittedEvent, RoundCheckpoint, Session
+from app.simulation.activity import read_session_events
 from app.simulation.branches import read_lineage
 from app.simulation.checkpoints import capture_round_checkpoint
 from app.storage.chat_events import ChatEvent
@@ -17,6 +18,10 @@ from app.storage.repositories import (
 
 
 class CaseVersionNotFound(LookupError):
+    pass
+
+
+class AssignmentNotFound(LookupError):
     pass
 
 
@@ -33,31 +38,45 @@ class SessionContext:
     chat_events: tuple[ChatEvent, ...] = ()
     decision_events: tuple[DecisionCommittedEvent, ...] = ()
     rewinds: tuple[tuple[str, str], ...] = ()
+    activity_events: tuple[sqlite3.Row, ...] = ()
 
 
 def create_session(
     connection: sqlite3.Connection, case_version_id: str, owner_id: str | None = None,
-) -> tuple[SessionContext, str]:
-    case = get_case_version(connection, case_version_id)
-    if case is None:
-        raise CaseVersionNotFound
-
-    access_secret = token_urlsafe(32)
-    session = Session(
-        id=str(uuid4()),
-        secret_hash=_hash_secret(access_secret),
-        case_version_id=case.id,
-        active_branch_id=str(uuid4()),
-        revision=0,
-    )
-    branch = Branch(
-        id=session.active_branch_id,
-        session_id=session.id,
-        state=_opening_state(case),
-    )
-    checkpoint = capture_round_checkpoint(branch, case.id, event_cursor=0)
-
+    assignment_id: str | None = None,
+) -> tuple[SessionContext, str | None]:
     with write_transaction(connection):
+        if assignment_id is not None:
+            assignment = connection.execute(
+                """SELECT attempt.session_id FROM class_assignments a
+                   JOIN classroom_accounts student ON student.professor_id = a.professor_id
+                   LEFT JOIN assignment_sessions attempt ON attempt.assignment_id = a.id AND attempt.student_id = student.id
+                   WHERE a.id = ? AND a.case_version_id = ? AND student.id = ? AND student.role = 'student'""",
+                (assignment_id, case_version_id, owner_id),
+            ).fetchone()
+            if assignment is None:
+                raise AssignmentNotFound
+            if assignment["session_id"] is not None:
+                return _read_authorized_session(connection, assignment["session_id"], "", owner_id), None
+        case = get_case_version(connection, case_version_id)
+        if case is None:
+            raise CaseVersionNotFound
+
+        access_secret = token_urlsafe(32)
+        session = Session(
+            id=str(uuid4()),
+            secret_hash=_hash_secret(access_secret),
+            case_version_id=case.id,
+            active_branch_id=str(uuid4()),
+            revision=0,
+        )
+        branch = Branch(
+            id=session.active_branch_id,
+            session_id=session.id,
+            state=_opening_state(case),
+        )
+        checkpoint = capture_round_checkpoint(branch, case.id, event_cursor=0)
+
         connection.execute(
             """
             INSERT INTO sessions (id, secret_hash, case_version_id, active_branch_id, revision)
@@ -80,7 +99,11 @@ def create_session(
             connection.execute("INSERT INTO session_owners (session_id, account_id) VALUES (?, ?)",
                                (session.id, owner_id))
 
-    return SessionContext(session, branch, case, (checkpoint,)), access_secret
+        if assignment_id is not None:
+            connection.execute("INSERT INTO assignment_sessions VALUES (?, ?, ?)",
+                               (assignment_id, owner_id, session.id))
+
+    return SessionContext(session, branch, case, (checkpoint,)), access_secret if assignment_id is None else None
 
 
 def load_authorized_session(
@@ -149,7 +172,8 @@ def _read_authorized_session(
         (session.id,),
     )
     return SessionContext(session, branch, case, checkpoints, chat, decisions,
-                          tuple((item["timestamp"], item["round_id"]) for item in rewinds))
+                          tuple((item["timestamp"], item["round_id"]) for item in rewinds),
+                          read_session_events(connection, session.id))
 
 
 def _opening_state(case: CaseVersion) -> BranchState:
