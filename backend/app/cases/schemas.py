@@ -242,10 +242,17 @@ class StudentMessage(Record):
     stakeholder_id: Id | None = None
 
 
+DiscussionOutcome = Literal["no_eligible_stakeholder", "no_supported_response", "unavailable"]
+
+
 class StakeholderReply(Record):
     stakeholder_id: Id
     text: Text
     fact_ids: list[Id]
+    response_type: Literal["support", "challenge"] | None = None
+    reply_to_id: Id | None = None
+    discussion_outcome: DiscussionOutcome | None = None
+    evidence_fallback: Literal[True] | None = None
 
 
 class VariableChange(Record):

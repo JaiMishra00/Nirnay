@@ -16,7 +16,8 @@ from app.storage.database import connect
     ("anthropic", "x-api-key", 21),
     ("cline", "authorization", 21),
 ])
-def test_hosted_boardroom_reply_uses_own_endpoint_key_and_budget(tmp_path, monkeypatch, mode, key_header, output_tokens):
+@pytest.mark.parametrize("discuss", [False, True])
+def test_hosted_boardroom_reply_uses_own_endpoint_key_and_budget(tmp_path, monkeypatch, mode, key_header, output_tokens, discuss):
     monkeypatch.setenv("DECISION_ROOM_MODEL_MODE", mode)
     monkeypatch.setenv(f"DECISION_ROOM_{mode.upper()}_API_KEY", mode + "-mock-key")
     monkeypatch.setenv(f"DECISION_ROOM_{mode.upper()}_INPUT_RATE", "300000")
@@ -35,11 +36,10 @@ def test_hosted_boardroom_reply_uses_own_endpoint_key_and_budget(tmp_path, monke
             prompt = payload["contents"][0]["parts"][0]["text"]
         else:
             prompt = payload["messages"][-1]["content"]
-        exhibits = json.loads(prompt)["evidence"]
-        fact = next(item for item in exhibits if item["id"] == "production-baseline")
-        answer = json.dumps({"status": "grounded", "reply": "I'd look at staffing.",
-                             "factIds": [fact["id"]],
-                             "evidenceQuotes": [{"factId": fact["id"], "quote": fact["text"]}]})
+        data = json.loads(prompt)
+        fact = next(item for item in data["evidence"] if item["id"] == "production-baseline")
+        answer = json.dumps({"kind": "support" if "previousContribution" in data else "perspective",
+                             "factIds": [fact["id"]]})
         if mode == "gemini":
             assert request.url.host == "generativelanguage.googleapis.com"
             assert request.url.path.endswith(":generateContent")
@@ -81,11 +81,15 @@ def test_hosted_boardroom_reply_uses_own_endpoint_key_and_budget(tmp_path, monke
                             headers={"Authorization": "Bearer " + started["accessSecret"]}, json={
                                 "requestId": str(uuid4()), "expectedRevision": 0,
                                 "text": "What limits capacity?", "stakeholderId": "operations",
+                                "discuss": discuss,
                             })
         assert reply.status_code == 200
         assert reply.json()["messages"][1]["citations"][0]["factId"] == "production-baseline"
+        if discuss:
+            assert reply.json()["messages"][2]["responseType"] == "support"
 
-    assert len(requests) == 1
+    count = 2 if discuss else 1
+    assert len(requests) == count
     with connect(database) as connection:
-        usage = connection.execute("SELECT status, actual_microusd, output_tokens FROM model_usage").fetchone()
-    assert tuple(usage) == ("reconciled", 60 + (output_tokens * 5 + 1) // 2, output_tokens)
+        usage = connection.execute("SELECT status, actual_microusd, output_tokens FROM model_usage").fetchall()
+    assert [tuple(row) for row in usage] == [("reconciled", 60 + (output_tokens * 5 + 1) // 2, output_tokens)] * count

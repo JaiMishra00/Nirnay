@@ -6,6 +6,7 @@ export interface SendMessageRequest {
   expectedRevision: number;
   text: string;
   stakeholderId: string | null;
+  discuss?: boolean;
 }
 
 interface SendMessageResponse {

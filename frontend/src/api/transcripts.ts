@@ -1,7 +1,8 @@
 import type { SessionAccess } from "../types/session";
+import { request } from "./client";
 
 export async function downloadTranscript(access: SessionAccess, signal: AbortSignal) {
-  const response = await fetch(`/api/sessions/${encodeURIComponent(access.sessionId)}/transcript`, {
+  const response = await request(`/api/sessions/${encodeURIComponent(access.sessionId)}/transcript`, {
     headers: { Accept: "text/markdown", ...(access.accessSecret ? { Authorization: `Bearer ${access.accessSecret}` } : {}) },
     cache: "no-store",
     signal,

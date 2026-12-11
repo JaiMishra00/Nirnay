@@ -81,12 +81,12 @@ Use typed JSON-serializable graph state and explicit control flow. Supply model 
 
 ### Shared boardroom chat
 
-`load_context → select_speaker → retrieve_evidence → generate_reply → validate_reply → return_candidate`
+`select_speaker → generate_reply → generate_second_reply`
 
-1. Read the active case version, branch, round, and bounded recent chat. For model context, pass recent student turns and the responder's own replies. Other stakeholders' replies stay visible on the shared timeline.
+1. Read the active case version, branch, round, and bounded recent chat. For model context, pass recent student turns and speaker metadata with only the exhibit references supplied to the current responder.
 2. Use the addressed stakeholder, or the case's configured default stakeholder for a message to **Boardroom**. Pick the speaker in application code. Server-side identity determines the reply's author.
-3. Retrieve eligible evidence as described below. Generate a short in-character structured response with `status: grounded | insufficient_evidence`, `reply`, and `factIds`. Require at least one fact ID for a grounded reply, and validate that every cited ID was supplied. On a no-match retrieval, return a deterministic insufficient-evidence reply without a paid call.
-4. Commit the student message and attributed reply together. On provider failure or invalid output, leave the conversation unchanged and let the student retry their preserved input. Return the updated revision on success.
+3. Retrieve and rank eligible evidence. The model returns a response kind and up to two supplied fact IDs. The server renders their approved texts with a fixed role question. On a no-match retrieval, return an insufficient-evidence reply with zero model calls.
+4. When the student asks for a discussion, rank other eligible stakeholders and try one response that supports or challenges the first perspective. Each call uses the existing provider limits. Save the turn and advance the revision once. A second-call failure preserves the first reply. A first-call failure preserves the student's input for retry.
 
 ### Case Studio review
 

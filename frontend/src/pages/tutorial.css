@@ -1,0 +1,35 @@
+﻿.tutorial-guide {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1.5rem;
+  padding: .75rem clamp(.75rem, 4vw, 2rem);
+  color: #fdf7e7;
+  background: #203b32;
+  border-block: 1px solid #b99c63;
+}
+.tutorial-guide p { margin: .25rem 0; }
+.tutorial-guide small { color: #e5d3a9; }
+.tutorial-guide button { color: #fff8e9; }
+.tutorial-spotlight {
+  outline: 3px solid #e8ac37 !important;
+  outline-offset: 2px;
+  scroll-margin: 9rem 1rem 1rem;
+}
+.tutorial-spotlight:is(ol, section) {
+  outline-offset: -3px;
+}
+.tutorial-dashboard .studio-grid fieldset:has(legend) {
+  max-height: 52vh;
+  overflow: auto;
+}
+.tutorial-dashboard dialog { overflow: auto; max-height: 85dvh; }
+dialog .tutorial-guide { position: static; margin-top: 1rem; padding: .75rem; }
+@media (max-width: 600px) {
+  .tutorial-guide { position: relative; }
+  .tutorial-spotlight { scroll-margin-top: 1rem; }
+}

@@ -11,7 +11,7 @@ from app.cases.schemas import CaseVersion
 from app.cases.seed import CURATED_FIXTURE, seed_case
 from app.main import create_app
 from app.models.fake import FakeReplyModel
-from app.models.schemas import EvidenceQuote, ModelError, ModelReply
+from app.models.schemas import ModelError, ModelReply
 from app.storage.database import connect
 
 
@@ -37,8 +37,8 @@ def client(database, model, monkeypatch):
         yield client
 
 
-def start_room(client: TestClient) -> tuple[str, dict[str, str]]:
-    response = client.post("/api/sessions", json={"caseVersionId": CASE_ID})
+def start_room(client: TestClient, case_id: str = CASE_ID) -> tuple[str, dict[str, str]]:
+    response = client.post("/api/sessions", json={"caseVersionId": case_id})
     assert response.status_code == 201
     session = response.json()
     return f"/api/sessions/{session['sessionId']}", {"Authorization": f"Bearer {session['accessSecret']}"}
@@ -163,13 +163,13 @@ def test_wrong_recipient_and_cross_session_secret_are_rejected_before_model_call
     assert model.calls == []
 
 
-def test_prompt_history_includes_student_turns_and_only_the_responder_replies(client, model):
+def test_prompt_history_shares_speakers_but_excludes_unavailable_evidence_and_reply_text(client, model):
     path, headers = start_room(client)
     responses = []
     for revision, (recipient, question) in enumerate([
         ("operations", "What about overtime?"),
         ("brand", "What about exclusivity?"),
-        ("operations", "Which bottleneck matters?"),
+        ("operations", "Which bottleneck matters for overtime and exclusivity?"),
     ]):
         sent = client.post(f"{path}/messages", headers=headers, json=message(question, revision, stakeholderId=recipient))
         assert sent.status_code == 200
@@ -182,30 +182,56 @@ def test_prompt_history_includes_student_turns_and_only_the_responder_replies(cl
     prompt = json.loads(model.calls[-1].messages[-1][1])
     assert prompt["history"] == [
         {"role": "student", "text": first_student["text"]},
-        {"role": "stakeholder", "text": operations_reply["text"]},
+        {"role": "stakeholder", "speakerId": "operations", "kind": "perspective", "factIds": ["shift-pilot"]},
         {"role": "student", "text": second_student["text"]},
+        {"role": "stakeholder", "speakerId": "brand", "kind": "perspective", "factIds": []},
     ]
+    assert operations_reply["text"] not in model.calls[-1].messages[-1][1]
+    assert "client-interviews" not in model.calls[-1].messages[-1][1]
 
 
-@pytest.mark.parametrize("failure", ["unsupplied_citation", "invented_quote", "missing_quote", "malformed_reply", "provider_timeout"])
-def test_model_failure_leaves_no_partial_turn_and_requires_new_id(client, model, database, failure):
+@pytest.mark.parametrize("failure", [
+    "invented_id", "locked_id", "unauthorized_id", "free_text", "wrong_kind", "malformed_reply", "provider_timeout",
+])
+def test_invalid_model_output_falls_back_but_timeout_leaves_no_turn(client, model, database, failure, caplog):
     def fail(input_):
         assert input_.fact_ids == ("shift-pilot",)
         if failure == "provider_timeout":
             raise ModelError(503, failure, "The stakeholder reply timed out.")
         if failure == "malformed_reply":
-            return ModelReply.model_construct(status="grounded", reply="", fact_ids=["shift-pilot"])
-        fact_id = "allocation-review" if failure == "unsupplied_citation" else "shift-pilot"
-        quotes = [] if failure == "missing_quote" else [EvidenceQuote(fact_id=fact_id, quote="An invented fact.")]
-        return ModelReply(status="grounded", reply="I'd review the pilot.", fact_ids=[fact_id], evidence_quotes=quotes)
+            return ModelReply.model_construct(kind="perspective", fact_ids=[])
+        if failure == "free_text":
+            return {"kind": "perspective", "factIds": ["shift-pilot"], "reply": "An invented case fact."}
+        if failure == "wrong_kind":
+            return ModelReply(kind="challenge", fact_ids=["shift-pilot"])
+        fact_id = {"invented_id": "made-up", "locked_id": "allocation-review", "unauthorized_id": "client-interviews"}[failure]
+        return ModelReply(kind="perspective", fact_ids=[fact_id])
 
     path, headers = start_room(client)
     before = client.get(path, headers=headers).json()
-    payload = message(stakeholderId="operations")
+    payload = message(stakeholderId="operations", discuss=failure != "provider_timeout")
     model.respond = fail
     sent = client.post(f"{path}/messages", headers=headers, json=payload)
+    if failure != "provider_timeout":
+        assert sent.status_code == 200
+        _, fallback = sent.json()["messages"]
+        assert fallback["evidenceFallback"] is True
+        assert fallback["senderName"] == "Case evidence"
+        assert "stakeholderId" not in fallback
+        assert [citation["factId"] for citation in fallback["citations"]] == ["shift-pilot"]
+        assert "invented" not in fallback["text"]
+        assert sent.json()["view"]["revision"] == 1
+        assert client.get(path, headers=headers).json() == sent.json()["view"]
+        assert client.post(f"{path}/messages", headers=headers, json=payload).json() == sent.json()
+        assert len(model.calls) == 1
+        reason = {
+            "free_text": "invalid_reply_schema", "malformed_reply": "invalid_reply_schema",
+            "wrong_kind": "wrong_contribution_type",
+        }.get(failure, "citation_outside_supplied_evidence")
+        assert f"mode=fake position=first reason={reason}" in caplog.text
+        return
     assert sent.status_code == 503
-    assert sent.json()["detail"]["code"] == (failure if failure == "provider_timeout" else "invalid_model_reply")
+    assert sent.json()["detail"]["code"] == "provider_timeout"
     assert client.get(path, headers=headers).json() == before
     with connect(database) as connection:
         event_count = connection.execute(
@@ -234,9 +260,7 @@ def test_inflight_duplicate_makes_no_second_model_call(client, model):
         entered_model.set()
         assert allow_reply.wait(timeout=10)
         exhibit = json.loads(input_.messages[-1][1])["evidence"][0]
-        quote = EvidenceQuote(fact_id=exhibit["id"], quote=exhibit["text"])
-        return ModelReply(status="grounded", reply="I'd check the training plan.", fact_ids=[exhibit["id"]],
-                          evidence_quotes=[quote])
+        return ModelReply(kind="perspective", fact_ids=[exhibit["id"]])
 
     model.respond = wait_for_release
     path, headers = start_room(client)
@@ -269,7 +293,7 @@ def test_capacity_question_answers_with_the_baseline_bottleneck(client):
     assert "production-baseline" in {citation["factId"] for citation in reply["citations"]}
 
 
-def test_finance_and_operations_offer_distinct_analysis_of_the_same_question(client):
+def test_finance_and_operations_offer_distinct_prompts_with_the_same_evidence(client):
     question = "What should we consider about overtime and training for a second shift?"
     replies = []
     for stakeholder in ("finance", "operations"):
@@ -282,5 +306,139 @@ def test_finance_and_operations_offer_distinct_analysis_of_the_same_question(cli
         replies.append(reply["text"].casefold())
 
     finance, operations = replies
-    assert "set an overtime ceiling" in finance
-    assert "protect training time and assign a dedicated inspection lead" in operations
+    assert "which costs or financial assumptions" in finance
+    assert "what would you verify about staffing, training, or quality" in operations
+
+
+def test_legacy_reply_still_loads_but_its_free_text_stays_out_of_model_context(client, model, database):
+    path, headers = start_room(client)
+    first = client.post(f"{path}/messages", headers=headers, json=message(stakeholderId="operations")).json()
+    reply_id = first["messages"][1]["id"]
+    legacy_text = "An older stakeholder reply could contain free-form advice."
+    with connect(database) as connection:
+        connection.execute("UPDATE events SET payload_json = ? WHERE id = ?", (
+            json.dumps({"stakeholderId": "operations", "text": legacy_text, "factIds": ["shift-pilot"]}), reply_id,
+        ))
+    assert client.get(path, headers=headers).json()["chat"][1]["text"] == legacy_text
+
+    response = client.post(f"{path}/messages", headers=headers, json=message(revision=1, stakeholderId="finance"))
+    assert response.status_code == 200
+    prompt = json.loads(model.calls[-1].messages[-1][1])
+    assert prompt["history"][-1] == {
+        "role": "stakeholder", "speakerId": "operations", "kind": "perspective", "factIds": ["shift-pilot"],
+    }
+    assert legacy_text not in model.calls[-1].messages[-1][1]
+
+
+@pytest.mark.parametrize("kind", ["support", "challenge"])
+def test_discussion_links_two_speakers_and_replays_or_rewinds_as_one_turn(client, model, kind):
+    def respond(input_):
+        prompt = json.loads(input_.messages[-1][1])
+        if "previousContribution" in prompt:
+            previous = prompt["previousContribution"]
+            assert previous["speakerId"] == "operations"
+            assert previous["factIds"] == ["shift-pilot"]
+            assert prompt["speaker"]["role"] == "Finance"
+            return ModelReply(kind=kind, fact_ids=["shift-pilot"])
+        return ModelReply(kind="perspective", fact_ids=["shift-pilot"])
+
+    model.respond = respond
+    path, headers = start_room(client)
+    before = client.get(path, headers=headers).json()
+    payload = message("What about overtime for the second shift?", stakeholderId="operations", discuss=True)
+    sent = client.post(f"{path}/messages", headers=headers, json=payload)
+    assert sent.status_code == 200
+    result = sent.json()
+    student, first, second = result["messages"]
+    assert first["stakeholderId"] == "operations"
+    assert second["stakeholderId"] == "finance"
+    assert second["replyToId"] == first["id"]
+    assert second["responseType"] == kind
+    assert result["view"]["revision"] == 1
+    assert result["view"]["chat"] == [student, first, second]
+    assert client.get(path, headers=headers).json() == result["view"]
+    assert client.post(f"{path}/messages", headers=headers, json=payload).json() == result
+    assert client.post(f"{path}/messages", headers=headers, json={**payload, "discuss": False}).status_code == 409
+    assert len(model.calls) == 2
+
+    rewind = client.post(f"{path}/rewind", headers=headers, json={
+        "requestId": str(uuid4()), "expectedRevision": 1, "checkpointId": before["checkpoints"][0]["id"],
+    })
+    assert rewind.status_code == 200
+    assert rewind.json()["chat"] == []
+    assert client.post(f"{path}/messages", headers=headers, json=payload).status_code == 409
+    assert len(model.calls) == 2
+
+
+@pytest.mark.parametrize(("failure", "outcome"), [
+    ("abstain", "no_supported_response"), ("provider_timeout", "unavailable"),
+    ("budget_exhausted", "unavailable"), ("invalid_citation", "unavailable"),
+])
+def test_discussion_saves_first_reply_if_second_cannot_contribute(client, model, failure, outcome):
+    def respond(input_):
+        if "previousContribution" not in json.loads(input_.messages[-1][1]):
+            return ModelReply(kind="perspective", fact_ids=["shift-pilot"])
+        if failure == "abstain":
+            return ModelReply(kind="insufficient_evidence", fact_ids=[])
+        if failure == "invalid_citation":
+            return ModelReply(kind="challenge", fact_ids=["allocation-review"])
+        raise ModelError(429 if failure == "budget_exhausted" else 503, failure, "Could not respond.")
+
+    model.respond = respond
+    path, headers = start_room(client)
+    payload = message(stakeholderId="operations", discuss=True)
+    sent = client.post(f"{path}/messages", headers=headers, json=payload)
+    assert sent.status_code == 200
+    student, first = sent.json()["messages"]
+    assert first["discussionOutcome"] == outcome
+    assert first["citations"][0]["factId"] == "shift-pilot"
+    assert client.get(path, headers=headers).json()["chat"] == [student, first]
+    assert client.post(f"{path}/messages", headers=headers, json=payload).json() == sent.json()
+    assert len(model.calls) == 2
+
+
+@pytest.mark.parametrize(("question", "recipient", "outcome", "calls"), [
+    ("What about exclusivity?", "brand", "no_eligible_stakeholder", 1),
+    ("What about exclusivity?", "operations", "no_supported_response", 0),
+])
+def test_discussion_skips_second_call_without_eligible_evidence(
+    client, model, database, tmp_path, question, recipient, outcome, calls,
+):
+    case = json.loads(CURATED_FIXTURE.read_bytes())
+    case.update(id="limited-case-v1", caseId="limited-case")
+    for stakeholder in case["stakeholders"]:
+        if stakeholder["id"] != "brand" and "client-interviews" in stakeholder["evidenceIds"]:
+            stakeholder["evidenceIds"].remove("client-interviews")
+    fixture = tmp_path / "limited-case.json"
+    fixture.write_text(json.dumps(case), encoding="utf-8")
+    seed_case(database, fixture)
+    path, headers = start_room(client, case["id"])
+    sent = client.post(f"{path}/messages", headers=headers, json=message(question, stakeholderId=recipient, discuss=True))
+    assert sent.status_code == 200
+    assert len(sent.json()["messages"]) == 2
+    assert sent.json()["messages"][1]["discussionOutcome"] == outcome
+    assert len(model.calls) == calls
+
+
+def test_second_speaker_can_add_distinct_evidence_without_receiving_first_speakers_exhibit(
+    client, model, database, tmp_path,
+):
+    case = json.loads(CURATED_FIXTURE.read_bytes())
+    case.update(id="separate-evidence-v1", caseId="separate-evidence")
+    strategy = next(person for person in case["stakeholders"] if person["id"] == "strategy")
+    strategy["evidenceIds"].remove("client-interviews")
+    fixture = tmp_path / "separate-evidence.json"
+    fixture.write_text(json.dumps(case), encoding="utf-8")
+    seed_case(database, fixture)
+    path, headers = start_room(client, case["id"])
+    sent = client.post(f"{path}/messages", headers=headers,
+                       json=message("What about exclusivity and overtime?", stakeholderId="brand", discuss=True))
+    assert sent.status_code == 200
+    _, first, second = sent.json()["messages"]
+    assert first["citations"][0]["factId"] == "client-interviews"
+    assert second["citations"][0]["factId"] == "shift-pilot"
+    prompt = json.loads(model.calls[-1].messages[-1][1])
+    assert prompt["previousContribution"]["speakerId"] == "brand"
+    assert prompt["previousContribution"]["factIds"] == []
+    assert "client-interviews" not in model.calls[-1].messages[-1][1]
+    assert "Repeat clients in the case interviews" not in model.calls[-1].messages[-1][1]

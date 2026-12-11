@@ -3,6 +3,8 @@ r"""
 :launcher
 setlocal
 title Nirnay
+set "NIRNAY_LAUNCH_MODE="
+if /i "%~1"=="--tutorial" set "NIRNAY_LAUNCH_MODE=--tutorial"
 pushd "%~dp0" || exit /b 1
 
 where /q npm.cmd
@@ -32,7 +34,7 @@ cd ..\backend || goto failed
 echo Installing backend dependencies...
 "%NIRNAY_UV%" sync --locked || goto failed
 
-"%NIRNAY_UV%" run --locked python -x "%~f0"
+"%NIRNAY_UV%" run --locked python -x "%~f0" %NIRNAY_LAUNCH_MODE%
 if "%ERRORLEVEL%"=="2" goto already_running
 if errorlevel 1 goto failed
 popd
@@ -58,6 +60,7 @@ import json
 import msvcrt
 import socket
 import sys
+import webbrowser
 from pathlib import Path
 
 import uvicorn
@@ -65,14 +68,15 @@ import uvicorn
 BACKEND = Path(__file__).resolve().parent / "backend"
 sys.path.insert(0, str(BACKEND))
 
-from app.cases.seed import seed_case
+from app.cases.seed import seed_library
 from app.main import FRONTEND_DIST, app, create_app
 
 
 HOST = "127.0.0.1"
+TUTORIAL_PATH = "/tutorial"
 
 
-def running_nirnay(port):
+def running_nirnay(port, path="/"):
     connection = http.client.HTTPConnection(HOST, port, timeout=2)
     try:
         connection.request("GET", "/openapi.json")
@@ -88,7 +92,7 @@ def running_nirnay(port):
         if response.status != 200 or json.loads(response.read()) != {"mode": app.state.settings.model_mode}:
             return False
 
-        connection.request("GET", "/")
+        connection.request("GET", path)
         response = connection.getresponse()
         return response.status == 200 and response.read() == (FRONTEND_DIST / "index.html").read_bytes()
     except (OSError, http.client.HTTPException, ValueError, AttributeError):
@@ -97,15 +101,42 @@ def running_nirnay(port):
         connection.close()
 
 
-def main():
+def open_tutorial(port):
+    url = f"http://{HOST}:{port}{TUTORIAL_PATH}"
+    try:
+        if webbrowser.open(url):
+            return True
+    except (OSError, webbrowser.Error):
+        pass
+    print(f"Could not open a browser automatically. Open {url}.", flush=True)
+    return False
+
+
+class TutorialServer(uvicorn.Server):
+    async def startup(self, sockets=None):
+        await super().startup(sockets=sockets)
+        if self.started:
+            open_tutorial(self.config.port)
+
+
+def already_running(port, tutorial):
+    path = TUTORIAL_PATH if tutorial else "/"
+    if not running_nirnay(port, path):
+        return None
+    url = f"http://{HOST}:{port}{TUTORIAL_PATH if tutorial else ''}"
+    print(f"Nirnay is already running. Open {url}.", flush=True)
+    return 0 if tutorial and open_tutorial(port) else 2
+
+
+def main(tutorial=False):
     preferred_port = app.state.settings.port
     next_port = preferred_port + 1 if preferred_port < 65535 else preferred_port - 1
     original_database = app.state.database_path
     alternate_database = original_database.parent / f"nirnay-port-{next_port}" / original_database.name
     for port in (preferred_port, next_port):
-        if running_nirnay(port):
-            print(f"Nirnay is already running. Open http://{HOST}:{port}.", flush=True)
-            return 2
+        result = already_running(port, tutorial)
+        if result is not None:
+            return result
 
     for port in (preferred_port, next_port, 0):
         with socket.socket() as listener:
@@ -115,9 +146,9 @@ def main():
             except OSError as error:
                 if error.errno != errno.EADDRINUSE and getattr(error, "winerror", None) not in (10013, 10048):
                     raise
-                if running_nirnay(port):
-                    print(f"Nirnay is already running. Open http://{HOST}:{port}.", flush=True)
-                    return 2
+                result = already_running(port, tutorial)
+                if result is not None:
+                    return result
                 continue
 
             actual_port = listener.getsockname()[1]
@@ -135,10 +166,12 @@ def main():
                 except OSError:
                     print("This database is in use by another Nirnay launcher. Close that launcher before switching models.", flush=True)
                     return 1
-                print("Curated case seeded." if seed_case(database) else "Curated case already seeded.", flush=True)
-                print(f"Open http://{HOST}:{actual_port}. Model mode: {app.state.settings.model_mode}. Press Ctrl+C to stop the server.", flush=True)
+                print(f"Added {seed_library(database)} case versions to the library.", flush=True)
+                url = f"http://{HOST}:{actual_port}{TUTORIAL_PATH if tutorial else ''}"
+                print(f"Open {url}. Model mode: {app.state.settings.model_mode}. Press Ctrl+C to stop the server.", flush=True)
                 server_app = app if database == original_database else create_app(database_path=database)
-                server = uvicorn.Server(uvicorn.Config(server_app, host=HOST, port=actual_port))
+                server_class = TutorialServer if tutorial else uvicorn.Server
+                server = server_class(uvicorn.Config(server_app, host=HOST, port=actual_port))
                 server.run(sockets=[listener])
                 return 0 if server.started else 1
 
@@ -147,4 +180,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(tutorial="--tutorial" in sys.argv[1:]))

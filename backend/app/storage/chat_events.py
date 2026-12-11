@@ -32,10 +32,10 @@ def read_chat_events(
     return tuple(events)
 
 
-def insert_chat_pair(
+def insert_chat_turn(
     connection: sqlite3.Connection, branch_id: str, round_id: str,
-    message: StudentMessage, reply: StakeholderReply,
-) -> tuple[ChatEvent, ChatEvent]:
+    message: StudentMessage, reply: StakeholderReply, follow_up: StakeholderReply | None,
+) -> tuple[ChatEvent, ...]:
     if not connection.in_transaction:
         raise ValueError("Chat insertion requires a write transaction")
     last_sequence = connection.execute(
@@ -46,14 +46,20 @@ def insert_chat_pair(
         "round_id": round_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
-    events = (
+    primary_id = str(uuid4())
+    events: tuple[ChatEvent, ...] = (
         StudentMessageEvent(
             id=str(uuid4()), sequence=last_sequence + 1, type="student_message", payload=message, **fields
         ),
         StakeholderReplyEvent(
-            id=str(uuid4()), sequence=last_sequence + 2, type="stakeholder_reply", payload=reply, **fields
+            id=primary_id, sequence=last_sequence + 2, type="stakeholder_reply", payload=reply, **fields
         ),
     )
+    if follow_up is not None:
+        events = (*events, StakeholderReplyEvent(
+            id=str(uuid4()), sequence=last_sequence + 3, type="stakeholder_reply",
+            payload=follow_up.model_copy(update={"reply_to_id": primary_id}), **fields,
+        ))
     connection.executemany(
         """
         INSERT INTO events (id, branch_id, sequence, round_id, type, payload_json, timestamp)

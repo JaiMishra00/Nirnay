@@ -31,6 +31,10 @@ export interface ChatMessage {
   text: string;
   stakeholderId?: string;
   citations: ChatCitation[];
+  responseType?: "support" | "challenge";
+  replyToId?: string;
+  evidenceFallback?: true;
+  discussionOutcome?: "no_eligible_stakeholder" | "no_supported_response" | "unavailable";
 }
 
 export interface DecisionOption {

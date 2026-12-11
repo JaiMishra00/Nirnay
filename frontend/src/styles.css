@@ -122,7 +122,8 @@ button.catalog-case:hover:not(:disabled) { color: var(--accent); background: tra
 .chat-timeline li { padding: 8px 9px; margin-bottom: 5px; border: 1px solid var(--border); border-left: 2px solid var(--speaker, var(--border)); border-radius: 4px; background: var(--inset); }
 .chat-timeline li strong { color: var(--speaker, var(--accent)); }
 .chat-timeline li p { margin: 3px 0 0; white-space: pre-wrap; }
-.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px 6px; margin-top: auto; }
+.composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 6px; margin-top: auto; }
+.composer-actions { justify-content: flex-end; }
 .composer label { grid-column: 1 / -1; font-weight: 500; color: var(--muted); }
 .composer textarea { width: 100%; }
 .composer-address { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--muted); }

@@ -6,7 +6,7 @@ The React app uses relative `/api` requests. Vite proxies them to FastAPI during
 
 1. The Case Library reads published case previews. Starting a session pins the selected immutable case version. The browser stores the access secret and sends it as a Bearer credential. SQLite stores its hash.
 2. FastAPI reads the active branch and its session revision from one snapshot. Each branch points to a parent round checkpoint. The timeline includes each ancestor branch only through the inclusive checkpoint cursor. The student projection exposes released evidence and visible events.
-3. Chat selects a server-side persona, filters the pinned case's evidence by round and stakeholder permission, ranks allowed facts with BM25, and validates the structured response. Student and stakeholder messages commit together.
+3. Chat filters pinned evidence by round and stakeholder permissions, ranks it with BM25, and validates the model's exhibit selections. An optional discussion adds one eligible stakeholder who can propose support or a challenge. Each model sees bounded, permission-filtered conversation context. The server renders approved exhibits and fixed questions, and commits the whole turn under one revision.
 4. A decision uses deterministic rules to calculate effects. The model can match free text to an existing option or narrate calculated effects. Only an explicit decision command can commit. The decision event, next round snapshot, and revision commit together.
 5. Rewind creates a child branch at an existing round opening in one transaction. Chat, results, evidence, and transcript then follow that active lineage. The previous branch remains in local storage.
 

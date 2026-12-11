@@ -160,6 +160,7 @@ def create_app(
         @application.get("/room", include_in_schema=False)
         @application.get("/studio", include_in_schema=False)
         @application.get("/classroom", include_in_schema=False)
+        @application.get("/tutorial", include_in_schema=False)
         def serve_frontend():
             return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-store"})
 

@@ -19,7 +19,8 @@ def test_pending_student_command_recovers_on_restart_and_requires_new_request(tm
     session_id = session["sessionId"]
     request_id = str(uuid4())
     payload = {"requestId": request_id, "expectedRevision": 0, "text": "What limits capacity?"}
-    normalized = SendMessageRequest.model_validate(payload).model_dump_json()
+    # Simulate a command recorded before the discussion flag existed.
+    normalized = SendMessageRequest.model_validate(payload).model_dump_json(exclude={"discuss"})
     digest = sha256(f"messages:{normalized}".encode()).hexdigest()
     with connect(database) as connection, write_transaction(connection):
         start_command(connection, "session", session_id, request_id, digest)

@@ -1,8 +1,9 @@
 import type { SessionAccess, StartedSession, StudentView } from "../types/session";
-import { requestJson } from "./client";
+import { isScripted, requestJson } from "./client";
 
 const sessionKey = "decision-room.active-session";
 const savedPrefix = "decision-room.saved-session.";
+let scriptedAccess: SessionAccess | null = null;
 
 export const roomUrl = (sessionId: string) => `/room?session=${encodeURIComponent(sessionId)}`;
 
@@ -24,6 +25,10 @@ export function getSession(access: SessionAccess, signal: AbortSignal) {
 
 export function saveSessionAccess({ sessionId, accessSecret }: SessionAccess) {
   if (!sessionId || !accessSecret) throw new Error("Incomplete session credentials.");
+  if (isScripted()) {
+    scriptedAccess = { sessionId, accessSecret };
+    return;
+  }
   const serialized = JSON.stringify({ sessionId, accessSecret });
   window.localStorage.setItem(`${savedPrefix}${sessionId}`, serialized);
   window.localStorage.setItem(sessionKey, serialized);
@@ -45,6 +50,7 @@ function readStoredAccess(key: string): SessionAccess | null {
 }
 
 export function readSessionAccess(): SessionAccess | null {
+  if (isScripted()) return scriptedAccess;
   const sessionId = new URLSearchParams(window.location.search).get("session");
   if (!sessionId) return readStoredAccess(sessionKey);
   const legacy = readStoredAccess(sessionKey);
@@ -52,6 +58,7 @@ export function readSessionAccess(): SessionAccess | null {
 }
 
 export function guestSessions(): SessionAccess[] {
+  if (isScripted()) return [];
   const latest = readStoredAccess(sessionKey);
   const entries = new Map<string, SessionAccess>();
   if (latest) entries.set(latest.sessionId, latest);

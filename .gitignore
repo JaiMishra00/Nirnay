@@ -28,5 +28,6 @@ __pycache__/
 .coverage
 node_modules/
 dist/
+/frontend/dist-tutorial/
 build/
 *.egg-info/

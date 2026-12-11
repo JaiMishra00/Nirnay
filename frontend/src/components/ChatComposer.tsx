@@ -11,6 +11,7 @@ interface ChatComposerProps {
   draft: string;
   onDraftChange: (text: string) => void;
   onSubmit: () => void;
+  onDiscuss?: () => void;
   submitLabel: ChatSubmitLabel;
   pending: boolean;
   completed: boolean;
@@ -18,7 +19,7 @@ interface ChatComposerProps {
 }
 
 export default function ChatComposer({ stakeholders, recipientId, onRecipientChange,
-  draft, onDraftChange, onSubmit, submitLabel, pending, completed, error }: ChatComposerProps) {
+  draft, onDraftChange, onSubmit, onDiscuss, submitLabel, pending, completed, error }: ChatComposerProps) {
   const id = useId();
   const message = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
@@ -95,10 +96,14 @@ export default function ChatComposer({ stakeholders, recipientId, onRecipientCha
             onClick={() => choose(option)}>{option.label}{option.role && <small>{option.role}</small>}</li>)}
         </ul>}
       </div>
-      <button type="submit" className="primary-button"
-        disabled={pending || completed || matches.length > 0 || (submitLabel !== "Refresh session" && !draft.trim())}>
-        {submitLabel}
-      </button>
+      <div className="button-row composer-actions">
+        <button type="submit" className="primary-button"
+          disabled={pending || completed || matches.length > 0 || (submitLabel !== "Refresh session" && !draft.trim())}>
+          {submitLabel}
+        </button>
+        {onDiscuss && <button type="button" disabled={pending || completed || matches.length > 0 || !draft.trim()}
+          onClick={onDiscuss}>Discuss in boardroom</button>}
+      </div>
       {status && <small role="status" className="muted" style={{ gridColumn: "1 / -1" }}>{status}</small>}
       {error && <small id={`${id}-error`} role="alert" style={{ gridColumn: "1 / -1" }}>{error}</small>}
     </form>

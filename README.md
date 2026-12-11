@@ -20,6 +20,12 @@ Open http://127.0.0.1:8000. FastAPI serves the built frontend and API on the sam
 
 For frontend development, keep the API running on port 8000 and run `npm run dev` from `frontend`. Open the loopback URL printed by Vite.
 
+On Windows, double-click `Run-Nirnay-Tutorial.cmd` to open the guided dashboard demo. It requires Node.js and npm. Follow the highlighted controls through the student simulation and the professor’s review and publishing workflow.
+
+To host the demo, run `npm ci` and `npm run build:tutorial` from `frontend`. Upload the contents of `frontend/dist-tutorial/` to a static host and share the directory URL. The demo works at a domain root or subpath, uses scripted data in memory, and requires no API key, backend, or account. It includes only the fictional Valdoro case.
+
+Local classroom case packages in `data/classroom-cases/` appear in the Case Library after starting the Windows launcher or running the seed command. Keep the packages and source PDFs in the local workspace. The seed uses immutable case versions, so use a new version ID if you revise a package already used by a session.
+
 ## Try the two workflows
 
 - **Student.** Create a student account and enter your professor’s class code if you have one. Start *The price of growth*. Type `@` to choose Finance, Operations, another stakeholder, or Myself. A message to Myself is saved in private notes. Open a cited exhibit, make a decision with a rationale, and review the consequences. Resume the same simulation from the Case Library. If you played as a guest, sign in and select **Save to my account** on the saved simulation in the same browser and origin. Open **Activity log** to see progress or rewind. The transcript follows the current timeline.

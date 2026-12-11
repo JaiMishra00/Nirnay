@@ -2,7 +2,9 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.cases.schemas import CaseVersion, DecisionCommittedEvent, Record, Source, StudentMessageEvent, VariableChange
+from app.cases.schemas import (
+    CaseVersion, DecisionCommittedEvent, DiscussionOutcome, Record, Source, StudentMessageEvent, VariableChange,
+)
 from app.retrieval.evidence import released_facts
 from app.simulation.sessions import SessionContext
 from app.storage.chat_events import ChatEvent
@@ -57,6 +59,10 @@ class ChatMessage(Record):
     text: str
     stakeholder_id: str | None = None
     citations: list[Citation] = Field(default_factory=list)
+    response_type: Literal["support", "challenge"] | None = None
+    reply_to_id: str | None = None
+    discussion_outcome: DiscussionOutcome | None = None
+    evidence_fallback: Literal[True] | None = None
 
 
 class ActionResult(Record):
@@ -120,8 +126,11 @@ def chat_message(case: CaseVersion, event: ChatEvent) -> ChatMessage:
     speaker = next(stakeholder for stakeholder in case.stakeholders if stakeholder.id == reply.stakeholder_id)
     sources = {fact.id: fact.source for fact in case.facts}
     return ChatMessage(
-        id=event.id, sender_name=speaker.display_name, text=reply.text, stakeholder_id=speaker.id,
+        id=event.id, sender_name="Case evidence" if reply.evidence_fallback else speaker.display_name,
+        text=reply.text, stakeholder_id=None if reply.evidence_fallback else speaker.id,
         citations=[Citation(fact_id=fact_id, source=sources[fact_id]) for fact_id in reply.fact_ids],
+        response_type=reply.response_type, reply_to_id=reply.reply_to_id, discussion_outcome=reply.discussion_outcome,
+        evidence_fallback=reply.evidence_fallback,
     )
 
 

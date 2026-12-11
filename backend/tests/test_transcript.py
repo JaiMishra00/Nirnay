@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.cases.seed import seed_case
 from app.main import create_app
+from app.models.fake import FakeReplyModel
+from app.models.schemas import invalid_reply
 from app.storage.database import connect, write_transaction
 
 
@@ -20,7 +22,8 @@ def test_transcript_requires_authorized_completed_session_and_exports_public_his
             ("teacher-copy", "price-of-growth-v1", json.dumps({"teachingNotes": private_note})),
         )
 
-    app = create_app(database)
+    model = FakeReplyModel()
+    app = create_app(database, reply_model=model)
     with TestClient(app) as client:
         def start_room():
             response = client.post("/api/sessions", json={"caseVersionId": "price-of-growth-v1"})
@@ -45,10 +48,16 @@ def test_transcript_requires_authorized_completed_session_and_exports_public_his
 
         send("messages", 0, stakeholderId="operations", text="What limits capacity?")
         send("messages", 1, stakeholderId="finance", text="How costly is production?")
-        send("decisions", 2, roundId="production-choice", optionId="add-second-shift",
+
+        def reject(_):
+            raise invalid_reply()
+
+        model.respond = reject
+        send("messages", 2, stakeholderId="strategy", text="What about overtime?")
+        send("decisions", 3, roundId="production-choice", optionId="add-second-shift",
              rationale="Improve delivery.\n# Other heading\n<script>bad()</script>")
-        proposal = send("interpret", 3, strategy="Cap orders at verified output")
-        completed = send("decisions", 3, roundId="market-response", optionId=proposal["optionId"],
+        proposal = send("interpret", 4, strategy="Cap orders at verified output")
+        completed = send("decisions", 4, roundId="market-response", optionId=proposal["optionId"],
                          proposalId=proposal["proposalId"], rationale="Protect dealer commitments.")
         assert completed["view"]["status"] == "completed"
         assert client.get(report, headers=other_headers).status_code == 401
@@ -60,7 +69,8 @@ def test_transcript_requires_authorized_completed_session_and_exports_public_his
         assert response.headers["cache-control"] == "no-store"
         transcript = response.text
         assert transcript == client.get(report, headers=headers).text
-        assert "Luca Moretti, Maya Sen" in transcript
+        assert "**Stakeholders consulted:** Luca Moretti, Maya Sen\n" in transcript
+        assert "**Case evidence · stakeholder reply unavailable:** Second\\-shift pilot estimate" in transcript
         production, market = transcript.split("### Market response")
         expected = [
             "### Production choice", "What limits capacity", "How costly is production",

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { listCases, type CaseCard } from "../api/cases";
-import { ApiError } from "../api/client";
+import { ApiError, isScripted } from "../api/client";
 import { getModelStatus } from "../api/messages";
 import { assignCase } from "../api/accounts";
 import { startSession } from "../api/sessions";
@@ -32,7 +32,7 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
   const publishedId = draft?.publishedVersionId ?? "";
   const [retry, setRetry] = useState<Attempt>();
   const [editorVersion, setEditorVersion] = useState(0);
-  const [ready, setReady] = useState(!new URLSearchParams(location.search).has("draft"));
+  const [ready, setReady] = useState(isScripted() || !new URLSearchParams(location.search).has("draft"));
   const [templates, setTemplates] = useState<Record<string, string>>();
   const [templateError, setTemplateError] = useState(false);
   const [templateAttempt, setTemplateAttempt] = useState(0);
@@ -67,7 +67,7 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
   }
 
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get("draft");
+    const id = isScripted() ? null : new URLSearchParams(location.search).get("draft");
     if (!id) return;
     const controller = new AbortController();
     void getDraft(id, controller.signal).then(
@@ -113,7 +113,7 @@ export default function CaseStudio({ onStart }: { onStart: (view: StudentView) =
       form.append("learningObjectives", inputs.learningObjectives.join("\n"));
       form.append("dilemma", inputs.dilemma);
       const value = await createDraft(form);
-      history.replaceState(null, "", `/studio?draft=${encodeURIComponent(value.id)}`);
+      if (!isScripted()) history.replaceState(null, "", `/studio?draft=${encodeURIComponent(value.id)}`);
       applyDraft(value);
     } catch (issue) {
       showError(issue);

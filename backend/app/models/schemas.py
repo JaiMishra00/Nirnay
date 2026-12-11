@@ -9,31 +9,16 @@ from app.cases.schemas import Record
 INSUFFICIENT_EVIDENCE = "I don't have enough approved evidence to answer that. Try asking about the case exhibits available in this round."
 
 
-class EvidenceQuote(Record):
-    fact_id: str
-    quote: str
-
-
 class ModelReply(Record):
-    status: Literal["grounded", "insufficient_evidence"]
-    reply: str
+    kind: Literal["perspective", "support", "challenge", "insufficient_evidence"]
     fact_ids: list[str]
-    evidence_quotes: list[EvidenceQuote]
 
     @model_validator(mode="after")
     def check_reply(self) -> Self:
-        self.reply = self.reply.strip()
-        if not self.reply or len(self.reply) > 1200:
-            raise ValueError("Expected a short, nonblank reply")
-        if (self.status == "grounded") != bool(self.fact_ids):
-            raise ValueError("Fact IDs are required only for grounded replies")
-        if len(self.fact_ids) > 4 or len(set(self.fact_ids)) != len(self.fact_ids):
-            raise ValueError("Expected at most four distinct fact IDs")
-        quote_ids = [evidence.fact_id for evidence in self.evidence_quotes]
-        if len(quote_ids) != len(self.fact_ids) or set(quote_ids) != set(self.fact_ids):
-            raise ValueError("Provide exactly one quote for each cited fact")
-        if any(not item.quote.strip() or len(item.quote) > 1_200 for item in self.evidence_quotes):
-            raise ValueError("Expected short, nonblank quotes")
+        if (self.kind != "insufficient_evidence") != bool(self.fact_ids):
+            raise ValueError("Evidence IDs are required only for a contribution")
+        if len(self.fact_ids) > 2 or len(set(self.fact_ids)) != len(self.fact_ids):
+            raise ValueError("Expected at most two distinct evidence IDs")
         return self
 
 
@@ -69,5 +54,11 @@ class InvalidDraftResponse(ModelError):
         self.issues = issues
 
 
-def invalid_reply() -> ModelError:
-    return ModelError(503, "invalid_model_reply", "The stakeholder reply could not be validated.")
+class InvalidModelReply(ModelError):
+    def __init__(self, reason: str):
+        super().__init__(503, "invalid_model_reply", "The stakeholder reply could not be validated.")
+        self.reason = reason
+
+
+def invalid_reply(reason: str = "invalid_provider_output") -> InvalidModelReply:
+    return InvalidModelReply(reason)

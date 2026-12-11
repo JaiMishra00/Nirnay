@@ -1,3 +1,14 @@
+let scriptedTransport: typeof fetch | undefined;
+
+export function setScriptedTransport(transport: typeof fetch) {
+  scriptedTransport = transport;
+}
+
+export const isScripted = () => scriptedTransport !== undefined;
+
+export const request = (url: string, options?: RequestInit) =>
+  (scriptedTransport ?? fetch)(url, options);
+
 export async function requestJson<T = unknown>(
   path: `/${string}`,
   options?: RequestInit,
@@ -6,7 +17,7 @@ export async function requestJson<T = unknown>(
   const headers = new Headers(options?.headers);
   headers.set("Accept", "application/json");
   if (accessSecret) headers.set("Authorization", `Bearer ${accessSecret}`);
-  const response = await fetch(`/api${path}`, { ...options, headers });
+  const response = await request(`/api${path}`, { ...options, headers });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
     const detail = body && typeof body === "object" && "detail" in body ? body.detail : null;

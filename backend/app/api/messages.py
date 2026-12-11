@@ -16,7 +16,7 @@ from app.simulation.views import ChatMessage, StudentView, chat_message, student
 from app.storage.chat_commands import (
     advance_chat_revision, claim_chat_command, complete_chat_command, fail_chat_command,
 )
-from app.storage.chat_events import insert_chat_pair
+from app.storage.chat_events import insert_chat_turn
 from app.storage.database import connect, write_transaction
 from app.workflows.chat import ChatContext, chat_graph
 
@@ -27,6 +27,7 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 class SendMessageRequest(SessionCommandRequest):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     stakeholder_id: Id | None = None
+    discuss: bool = False
 
 
 class SendMessageResponse(Record):
@@ -56,7 +57,9 @@ def _send_message(
     database_path = request.app.state.database_path
     request_id = str(payload.request_id)
     session = context.session
-    request_hash = sha256(f"messages:{payload.model_dump_json()}".encode()).hexdigest()
+    # Preserve hashes for ordinary sends recorded before discussion mode.
+    serialized = payload.model_dump_json(exclude=set() if payload.discuss else {"discuss"})
+    request_hash = sha256(f"messages:{serialized}".encode()).hexdigest()
     with connect(database_path) as connection:
         previous = claim_chat_command(connection, context, request_id, request_hash, payload.expected_revision)
     if previous is not None:
@@ -65,17 +68,20 @@ def _send_message(
     message = StudentMessage(text=payload.text, stakeholder_id=payload.stakeholder_id)
     graph_context = ChatContext(
         context.case, context.branch.state, context.chat_events, request.app.state.reply_model,
-        ModelAttempt(session.id, request_id),
+        ModelAttempt(session.id, request_id), request.app.state.settings.model_mode,
     )
     try:
         # Student text and case content must stay out of external LangSmith traces.
         with tracing_context(enabled=False):
-            candidate = chat_graph.invoke({"message": message.model_dump(mode="json")}, context=graph_context)
+            candidate = chat_graph.invoke(
+                {"message": message.model_dump(mode="json"), "discuss": payload.discuss}, context=graph_context,
+            )
         reply = StakeholderReply.model_validate(candidate["candidate"])
+        follow_up = StakeholderReply.model_validate(candidate["follow_up"]) if "follow_up" in candidate else None
 
         with connect(database_path) as connection, write_transaction(connection):
             advance_chat_revision(connection, context)
-            events = insert_chat_pair(connection, context.branch.id, context.branch.state.round_id, message, reply)
+            events = insert_chat_turn(connection, context.branch.id, context.branch.state.round_id, message, reply, follow_up)
             updated = replace(
                 context,
                 session=session.model_copy(update={"revision": session.revision + 1}),

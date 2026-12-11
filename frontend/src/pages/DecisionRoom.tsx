@@ -1,6 +1,6 @@
 import RewindDialog from "../components/RewindDialog";
 import { useEffect, useRef, useState } from "react";
-import { ApiError } from "../api/client";
+import { ApiError, isScripted } from "../api/client";
 import { getModelStatus, sendMessage, type SendMessageRequest } from "../api/messages";
 import { getSession, readSessionAccess } from "../api/sessions";
 import ActionResults from "../components/ActionResults";
@@ -70,7 +70,7 @@ function useChat(view: StudentView, onViewChange: (view: StudentView) => void) {
   const retryCurrentDraft = retry?.text === text && retry.stakeholderId === recipientId ? retry : undefined;
   const submitLabel: ChatSubmitLabel = issue?.refresh ? "Refresh session" : retryCurrentDraft ? "Retry send" : "Send";
 
-  async function submit() {
+  async function submit(discuss = false) {
     if (inFlight.current || view.status !== "active" || (!text && !issue?.refresh)) return;
     const access = readSessionAccess();
     if (access?.sessionId !== view.sessionId) {
@@ -107,11 +107,11 @@ function useChat(view: StudentView, onViewChange: (view: StudentView) => void) {
       }
 
       const message = retryCurrentDraft ?? {
-        requestId: crypto.randomUUID(), expectedRevision: view.revision, text, stakeholderId: recipientId,
+        requestId: crypto.randomUUID(), expectedRevision: view.revision, text, stakeholderId: recipientId, discuss,
       };
       try {
-        // The provider can run for up to 120 seconds. Allow time for the response to reach the browser.
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(130000)]);
+        // Local model metadata and generation can each take up to 120 seconds per stakeholder.
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(message.discuss ? 500000 : 250000)]);
         const { view: confirmed } = await sendMessage(access, message, signal);
         if (controller.signal.aborted) return;
         onViewChange(confirmed);
@@ -153,9 +153,9 @@ function Room({ view, focusHeading, onViewChange }: {
   const notes = useSessionNotes(view.sessionId);
   const isNote = chat.recipientId === MYSELF;
 
-  async function submitComposer() {
+  async function submitComposer(discuss = false) {
     if (!isNote) {
-      await chat.submit();
+      await chat.submit(discuss);
     } else if (chat.draft.trim() && await notes.append(chat.draft.trim())) {
       chat.clear();
       setBoardroomTab("notes");
@@ -219,6 +219,8 @@ function Room({ view, focusHeading, onViewChange }: {
                 <ChatComposer stakeholders={view.stakeholders} recipientId={chat.recipientId}
                   onRecipientChange={chat.setRecipientId} draft={chat.draft} onDraftChange={chat.setDraft}
                   onSubmit={() => void submitComposer()} submitLabel={isNote ? "Save note" : chat.submitLabel}
+                  onDiscuss={!isNote && chat.submitLabel === "Send" && view.stakeholders.length > 1
+                    ? () => void submitComposer(true) : undefined}
                   pending={chat.pending || notes.pending} completed={view.status === "completed"} error={isNote ? notes.error : chat.error} />
               </BoardroomChat>
           )}
@@ -261,7 +263,7 @@ function Room({ view, focusHeading, onViewChange }: {
           </div>
         </details>
         <div className="button-row room-actions">
-          <span className="muted">Progress saved automatically</span>
+              <span className="muted">{isScripted() ? "Progress saved for this demo" : "Progress saved automatically"}</span>
           <button disabled={chat.pending || view.checkpoints.length === 0}
             onClick={() => setRewindOpen(true)}>Rewind</button>
         </div>
