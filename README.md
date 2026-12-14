@@ -2,7 +2,9 @@
 
 Nirnay is an interactive management case simulator for students and instructors. Students take the role of a decision-maker, weigh conflicting stakeholder advice against case evidence, and see how their choices change the next round. Instructors can turn teaching material into playable cases and follow how their class works through them.
 
-[Watch the narrated product demo](output/demo/Nirnay-demo-natural-male.mp4) · [Walkthrough deployment status](https://github.com/JaiMishra00/Nirnay/actions/workflows/deploy-tutorial.yml)
+[![Watch the narrated Nirnay demo on YouTube](https://i.ytimg.com/vi/EXTYYq5sMK0/hqdefault.jpg)](https://youtu.be/EXTYYq5sMK0)
+
+[Watch the narrated demo](https://youtu.be/EXTYYq5sMK0) · [Guided tutorial repository](https://github.com/JaiMishra00/Nirnay)
 
 The guided walkthrough takes you through both the student Decision Room and the instructor's Case Studio using scripted responses. It runs entirely in the browser.
 
