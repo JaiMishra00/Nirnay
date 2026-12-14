@@ -1,0 +1,211 @@
+1
+00:00:00,180 --> 00:00:03,043
+Can Netflix grow in India by staying premium?
+
+2
+00:00:03,173 --> 00:00:07,269
+In Nirnay, you take the decision from the uploaded Netflix case.
+
+3
+00:00:08,180 --> 00:00:12,892
+Students join with a class code, start an assignment, resume saved work,
+
+4
+00:00:13,022 --> 00:00:14,700
+or claim a guest simulation.
+
+5
+00:00:15,180 --> 00:00:17,308
+Five stakeholders take a seat.
+
+6
+00:00:17,438 --> 00:00:20,655
+I’ll direct my question to Netflix India Leadership.
+
+7
+00:00:21,180 --> 00:00:24,981
+Would lower prices or more local-language shows bring in viewers?
+
+8
+00:00:25,111 --> 00:00:29,062
+Discuss in boardroom invites a second stakeholder to respond.
+
+9
+00:00:30,180 --> 00:00:32,482
+Each speaker cites released evidence.
+
+10
+00:00:32,612 --> 00:00:36,072
+Let’s open the exhibit and check the page behind the argument.
+
+11
+00:00:38,180 --> 00:00:41,249
+Sending a message to Myself saves a private note.
+
+12
+00:00:41,379 --> 00:00:44,554
+I’ll keep this distinction between price and language.
+
+13
+00:00:45,180 --> 00:00:47,936
+I’ll stay premium and deepen the local catalogue.
+
+14
+00:00:48,066 --> 00:00:50,499
+I enter my rationale before I commit.
+
+15
+00:00:53,180 --> 00:00:58,721
+The case rules lift the local-content budget from 420 to 470. Round two opens.
+
+16
+00:00:59,180 --> 00:01:01,146
+What if price is the real barrier?
+
+17
+00:01:01,276 --> 00:01:03,471
+I’ll rewind to the opening checkpoint.
+
+18
+00:01:03,601 --> 00:01:06,251
+The activity log keeps my first attempt.
+
+19
+00:01:08,180 --> 00:01:10,072
+This time I push down-market.
+
+20
+00:01:10,202 --> 00:01:13,825
+The price floor drops from 2.85 to 1.99.
+
+21
+00:01:15,180 --> 00:01:17,617
+For round two, I’ll write a strategy:
+
+22
+00:01:17,747 --> 00:01:20,859
+authorize a regional playbook so India can adapt.
+
+23
+00:01:20,989 --> 00:01:24,385
+Nirnay proposes a published option for me to confirm.
+
+24
+00:01:25,180 --> 00:01:29,166
+The downloadable transcript records this branch’s decisions, rationales,
+
+25
+00:01:29,296 --> 00:01:30,138
+and outcomes.
+
+26
+00:01:30,268 --> 00:01:32,725
+My abandoned attempt stays in the activity log.
+
+27
+00:01:33,180 --> 00:01:35,432
+The professor sees one completed assignment.
+
+28
+00:01:35,562 --> 00:01:38,652
+Expanding the student’s row reveals the decisions and rewind,
+
+29
+00:01:38,782 --> 00:01:40,706
+while private notes stay with the student.
+
+30
+00:01:41,180 --> 00:01:43,187
+Here’s the professor’s upload form.
+
+31
+00:01:43,317 --> 00:01:47,684
+Choose a text PDF, define the dilemma, add learning objectives,
+
+32
+00:01:47,814 --> 00:01:49,706
+and enter private teaching notes.
+
+33
+00:01:49,836 --> 00:01:52,667
+I’ll build from the already published Netflix case.
+
+34
+00:01:53,180 --> 00:01:55,963
+The draft pairs an editable case with a student preview.
+
+35
+00:01:56,093 --> 00:01:58,429
+Facts carry sources and release conditions.
+
+36
+00:01:58,559 --> 00:02:02,702
+Under Stakeholders, the professor chooses the default boardroom responder.
+
+37
+00:02:03,180 --> 00:02:06,556
+For Reed Hastings, I can edit his name, role, portrait,
+
+38
+00:02:06,686 --> 00:02:09,260
+persona instructions, and public archetype.
+
+39
+00:02:09,390 --> 00:02:12,165
+Ten selectable templates range from Financial Guardian
+
+40
+00:02:12,295 --> 00:02:15,717
+and Growth Advocate to Ethical Guardian and Shareholder Representative.
+
+41
+00:02:16,180 --> 00:02:21,106
+Now I can tune objectives, starting stance, risk appetite, assertiveness,
+
+42
+00:02:21,236 --> 00:02:22,601
+and openness to persuasion.
+
+43
+00:02:22,731 --> 00:02:26,450
+I can set red lines, relationships, decision authority,
+
+44
+00:02:26,580 --> 00:02:29,724
+what changes his mind, and when he volunteers evidence.
+
+45
+00:02:30,180 --> 00:02:32,945
+I also choose which exhibits Reed can cite.
+
+46
+00:02:33,075 --> 00:02:38,003
+The professor can edit starting values, round options, and their effects,
+
+47
+00:02:38,133 --> 00:02:41,148
+preview the student view, then save the revision.
+
+48
+00:02:42,180 --> 00:02:44,186
+Approval publishes a new version.
+
+49
+00:02:44,316 --> 00:02:45,962
+I’ll assign it to the class.
+
+50
+00:02:46,092 --> 00:02:49,132
+Students already playing keep the version they started.
+
+51
+00:02:52,180 --> 00:02:53,787
+This run used the keyless model.
+
+52
+00:02:53,917 --> 00:02:57,678
+Nirnay also supports local Ollama, budget-capped hosted models,
+
+53
+00:02:57,808 --> 00:02:59,709
+and a standalone guided tutorial.
